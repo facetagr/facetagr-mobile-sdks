@@ -1,0 +1,69 @@
+# macOS and editor files
+.DS_Store
+**/.DS_Store
+.idea/
+.vscode/
+**/xcuserdata/
+*.xcuserstate
+*.swp
+*.swo
+
+# Build and tool outputs
+build/
+**/build/
+.gradle/
+**/.gradle/
+.externalNativeBuild/
+.cxx/
+**/.cxx/
+DerivedData/
+**/DerivedData/
+*.xcresult
+coverage/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+node_modules/
+**/node_modules/
+Pods/
+**/Pods/
+Carthage/Build/
+.swiftpm/xcode/package.xcworkspace/xcuserdata/
+
+# Local machine configuration
+local.properties
+**/local.properties
+ios/.xcode.env.local
+**/.xcode.env.local
+
+# Local credentials and private signing material
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+keys/private/
+secrets/
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+*.provisionprofile
+
+# Generated SDK release packages are attached to GitHub Releases
+# rather than committed to source history.
+distribution/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*.apk
+*.aab
+*.ipa
+*.dSYM/
