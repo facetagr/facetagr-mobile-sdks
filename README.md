@@ -2,21 +2,18 @@
 
 On-device face biometrics for mobile apps: face detection, liveness, embedding extraction, local registration and local matching. The SDK runs fully on the device and makes no network calls. Your app handles device registration and model download.
 
-## Contents
+## Pick your platform
 
-| Path | Description |
-|---|---|
-| [`INTEGRATION.md`](INTEGRATION.md) | Step-by-step guide to add the SDK to your React Native app (Android and iOS) |
-| [`AGENT_INTEGRATION.md`](AGENT_INTEGRATION.md) | Same integration as ordered, verifiable instructions for an AI coding agent. Give this file to your agent |
-| `samples/react_native_facetagr_app` | Working React Native reference app, including the native bridge code to copy |
-| [`INTEGRATION_FLUTTER.md`](INTEGRATION_FLUTTER.md) / [`AGENT_INTEGRATION_FLUTTER.md`](AGENT_INTEGRATION_FLUTTER.md) | Flutter integration guide, and the same as agent instructions |
-| `samples/flutter_facetagr_app` | Working Flutter reference app, including the native channel handlers to copy |
-| [`INTEGRATION_ANDROID.md`](INTEGRATION_ANDROID.md) / [`AGENT_INTEGRATION_ANDROID.md`](AGENT_INTEGRATION_ANDROID.md) | Native Android (AAR) integration guide, and the same as agent instructions |
-| `samples/android_java_aar_app` | Working native Android reference app (Java) that consumes the AAR |
-| [`INTEGRATION_IOS.md`](INTEGRATION_IOS.md) / [`AGENT_INTEGRATION_IOS.md`](AGENT_INTEGRATION_IOS.md) | Native iOS (XCFramework) integration guide, and the same as agent instructions |
-| `samples/ios_xcframework_app` | Working native iOS reference app (SwiftUI) that consumes the XCFramework |
-| `distribution/android/aar/facetagr-sdk-release.aar` | Android SDK |
-| `distribution/ios/FaceTagrSDK.xcframework` | iOS SDK (device and simulator) |
+Open the folder for your app type. Each has a step-by-step **guide** for developers and an **agent guide** (the same steps as ordered, verifiable instructions to hand to an AI coding agent), plus a working sample.
+
+| Your app | Guide | Agent guide | Sample |
+|---|---|---|---|
+| React Native | [`docs/react-native/INTEGRATION.md`](docs/react-native/INTEGRATION.md) | [`docs/react-native/AGENT_INTEGRATION.md`](docs/react-native/AGENT_INTEGRATION.md) | `samples/react_native_facetagr_app` |
+| Flutter | [`docs/flutter/INTEGRATION.md`](docs/flutter/INTEGRATION.md) | [`docs/flutter/AGENT_INTEGRATION.md`](docs/flutter/AGENT_INTEGRATION.md) | `samples/flutter_facetagr_app` |
+| Native Android (Java/Kotlin) | [`docs/android/INTEGRATION.md`](docs/android/INTEGRATION.md) | [`docs/android/AGENT_INTEGRATION.md`](docs/android/AGENT_INTEGRATION.md) | `samples/android_java_aar_app` |
+| Native iOS (Swift) | [`docs/ios/INTEGRATION.md`](docs/ios/INTEGRATION.md) | [`docs/ios/AGENT_INTEGRATION.md`](docs/ios/AGENT_INTEGRATION.md) | `samples/ios_xcframework_app` |
+
+SDK binaries (not stored in Git; see the next section): `distribution/android/aar/facetagr-sdk-release.aar` (Android) and `distribution/ios/FaceTagrSDK.xcframework` (iOS, device and simulator).
 
 ## Download the SDK binaries
 
@@ -32,7 +29,7 @@ shasum -a 256 facetagr-sdk-distribution-1.0.0.zip
 
 1. Get your license tokens (Android and iOS) and API credentials from FaceTagr. Each license is bound to your Android `applicationId` or iOS bundle identifier.
 2. Download the release package and place `distribution/` at the repository root.
-3. Follow [`INTEGRATION.md`](INTEGRATION.md) to add the SDK to your app, or run the sample first:
+3. Follow the guide for your platform (table above) to add the SDK to your app, or run the sample first. For example, React Native:
 
 ```bash
 cd samples/react_native_facetagr_app

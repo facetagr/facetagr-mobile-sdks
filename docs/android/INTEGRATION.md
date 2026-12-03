@@ -2,7 +2,7 @@
 
 Add the FaceTagr face SDK (an AAR) to a native Android app. The reference app is
 `samples/android_java_aar_app` (Java); the same API is used from Kotlin. For an AI coding
-agent, give it [`AGENT_INTEGRATION_ANDROID.md`](AGENT_INTEGRATION_ANDROID.md) instead.
+agent, give it [`AGENT_INTEGRATION.md`](AGENT_INTEGRATION.md) instead.
 
 ## 1. How it fits together
 

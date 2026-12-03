@@ -2,7 +2,7 @@
 
 Add the FaceTagr face SDK (`FaceTagrSDK.xcframework`) to a native iOS app. Reference app:
 `samples/ios_xcframework_app` (SwiftUI + Swift). For an AI coding agent, give it
-[`AGENT_INTEGRATION_IOS.md`](AGENT_INTEGRATION_IOS.md) instead.
+[`AGENT_INTEGRATION.md`](AGENT_INTEGRATION.md) instead.
 
 ## 1. How it fits together
 

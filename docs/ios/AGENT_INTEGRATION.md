@@ -1,7 +1,7 @@
 # FaceTagr SDK – Native iOS Agent Integration Instructions
 
 For an AI coding agent adding the FaceTagr SDK to a native iOS app (Swift/SwiftUI/UIKit).
-Background: [`INTEGRATION_IOS.md`](INTEGRATION_IOS.md). Reference: `samples/ios_xcframework_app`.
+Background: [`INTEGRATION.md`](INTEGRATION.md). Reference: `samples/ios_xcframework_app`.
 
 ## 0. Ground rules
 
@@ -29,7 +29,7 @@ Swift vs Objective-C, existing bridging header, deployment target (must be ≥ 1
 ## 4. Code
 
 1. Copy `HostDeviceRegistration.swift`.
-2. Implement the start-up sequence from `INTEGRATION_IOS.md` section 5 (stored token → provision if none → `initializeEngineWithLicense:refreshToken:` → on `6001|` refresh and re-initialise). Results are `"<code>|<message>"` strings.
+2. Implement the start-up sequence from `INTEGRATION.md` section 5 (stored token → provision if none → `initializeEngineWithLicense:refreshToken:` → on `6001|` refresh and re-initialise). Results are `"<code>|<message>"` strings.
 3. Add face operations (`detectFacesFromImageData:`, `registerFaceFromImageData:externalId:externalName:`, `deleteRegisteredFace:`); call `shutdownEngine` on exit.
 4. Run SDK calls off the main thread.
 

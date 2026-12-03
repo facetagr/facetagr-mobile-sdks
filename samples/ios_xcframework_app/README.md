@@ -1,7 +1,7 @@
 # FaceTagr iOS XCFramework Sample (native iOS, SwiftUI)
 
 Reference app that consumes the packaged `FaceTagrSDK.xcframework` from a native iOS app.
-See [`../../INTEGRATION_IOS.md`](../../INTEGRATION_IOS.md) for the full guide.
+See [`../../docs/ios/INTEGRATION.md`](../../docs/ios/INTEGRATION.md) for the full guide.
 
 ## Run
 

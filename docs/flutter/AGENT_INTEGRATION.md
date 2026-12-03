@@ -1,7 +1,7 @@
 # FaceTagr SDK – Flutter Agent Integration Instructions
 
 For an AI coding agent integrating the FaceTagr SDK into a customer's Flutter app.
-Human-readable background: [`INTEGRATION_FLUTTER.md`](INTEGRATION_FLUTTER.md).
+Human-readable background: [`INTEGRATION.md`](INTEGRATION.md).
 Reference implementation: `samples/flutter_facetagr_app`.
 
 ## 0. Ground rules
@@ -51,7 +51,7 @@ Reference implementation: `samples/flutter_facetagr_app`.
 
 ## 6. App logic
 
-Implement the startup sequence from `INTEGRATION_FLUTTER.md` section 6.1: stored token → `initialize` → on `6001` refresh and re-initialize → otherwise Register Device (`/initializedeviceregistration`, download `ModelDetails`, `saveModelFiles`, `storeDeviceToken`, `initialize`). Call `shutdown` when leaving the camera screen.
+Implement the startup sequence from `INTEGRATION.md` section 6.1: stored token → `initialize` → on `6001` refresh and re-initialize → otherwise Register Device (`/initializedeviceregistration`, download `ModelDetails`, `saveModelFiles`, `storeDeviceToken`, `initialize`). Call `shutdown` when leaving the camera screen.
 
 ## 7. Verification checklist (report each item to the user)
 

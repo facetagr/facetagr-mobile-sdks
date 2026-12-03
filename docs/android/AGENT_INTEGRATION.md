@@ -1,7 +1,7 @@
 # FaceTagr SDK – Native Android Agent Integration Instructions
 
 For an AI coding agent adding the FaceTagr SDK to a native Android app (Java or Kotlin).
-Background: [`INTEGRATION_ANDROID.md`](INTEGRATION_ANDROID.md). Reference: `samples/android_java_aar_app`.
+Background: [`INTEGRATION.md`](INTEGRATION.md). Reference: `samples/android_java_aar_app`.
 
 ## 0. Ground rules
 
@@ -21,7 +21,7 @@ Language (Java/Kotlin), Gradle DSL, `minSdk` (must be ≥ 24), where the launche
 
 ## 3. Gradle
 
-Copy the AAR to `app/libs/`; add the dependencies listed in `INTEGRATION_ANDROID.md` section 4 (AAR, `kotlin-stdlib:1.9.24`, CameraX 1.4.1, exifinterface). Add the proguard keep rule if minify is on.
+Copy the AAR to `app/libs/`; add the dependencies listed in `INTEGRATION.md` section 4 (AAR, `kotlin-stdlib:1.9.24`, CameraX 1.4.1, exifinterface). Add the proguard keep rule if minify is on.
 
 ## 4. Manifest
 
@@ -30,7 +30,7 @@ Copy the AAR to `app/libs/`; add the dependencies listed in `INTEGRATION_ANDROID
 ## 5. Code
 
 1. Copy `HostDeviceRegistration.java` into the app package.
-2. Implement the start-up sequence from `INTEGRATION_ANDROID.md` section 5 in the main activity: stored token → (provision if none) → `FaceTagrClient.shared.startOffline(...)` → on `6001` refresh and start again.
+2. Implement the start-up sequence from `INTEGRATION.md` section 5 in the main activity: stored token → (provision if none) → `FaceTagrClient.shared.startOffline(...)` → on `6001` refresh and start again.
 3. Add face operations (`detectFaces`, `registerFace`, `deleteRegisteredFace`) following `MainActivity.java`; call `shutdown` on exit.
 4. Run network work off the main thread (the sample uses a single-thread executor).
 

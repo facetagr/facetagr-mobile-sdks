@@ -3,7 +3,7 @@
 This guide shows how to add the FaceTagr on-device face SDK (detection, liveness,
 embedding, local registration and local matching) to your own React Native app on
 **Android** and **iOS**. The sample app in
-[`samples/react_native_facetagr_app`](samples/react_native_facetagr_app) is a working
+[`samples/react_native_facetagr_app`](../../samples/react_native_facetagr_app) is a working
 reference; every step below points at the file to copy from.
 
 ## 1. How it fits together

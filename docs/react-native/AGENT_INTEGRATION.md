@@ -1,7 +1,7 @@
 # FaceTagr SDK – Agent Integration Instructions
 
 **Audience:** an AI coding agent (Claude Code, Codex, Cursor, etc.) asked to add the FaceTagr SDK to a customer's **React Native** app.
-**Human-readable version:** [INTEGRATION.md](INTEGRATION.md). **Reference implementation:** [samples/react_native_facetagr_app](samples/react_native_facetagr_app).
+**Human-readable version:** [INTEGRATION.md](INTEGRATION.md). **Reference implementation:** [samples/react_native_facetagr_app](../../samples/react_native_facetagr_app).
 
 Follow the phases in order. Do not skip the verification step of a phase. If a rule says STOP, stop and ask the user.
 

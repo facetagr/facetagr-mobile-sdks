@@ -2,7 +2,7 @@
 
 Use this guide to add the FaceTagr face SDK to a Flutter app. The reference app is
 `samples/flutter_facetagr_app`. For an AI coding agent, give it
-[`AGENT_INTEGRATION_FLUTTER.md`](AGENT_INTEGRATION_FLUTTER.md) instead.
+[`AGENT_INTEGRATION.md`](AGENT_INTEGRATION.md) instead.
 
 ## 1. How it fits together
 
