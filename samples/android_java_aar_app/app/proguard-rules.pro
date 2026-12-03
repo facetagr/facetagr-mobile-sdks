@@ -1,0 +1,2 @@
+-keep class com.facetagr.sdk.engine.** { *; }
+-keep class com.facetagr.samplejava.MainActivity { *; }
