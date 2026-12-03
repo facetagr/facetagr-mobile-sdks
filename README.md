@@ -13,6 +13,8 @@ On-device face biometrics for mobile apps: face detection, liveness, embedding e
 | `samples/flutter_facetagr_app` | Working Flutter reference app, including the native channel handlers to copy |
 | [`INTEGRATION_ANDROID.md`](INTEGRATION_ANDROID.md) / [`AGENT_INTEGRATION_ANDROID.md`](AGENT_INTEGRATION_ANDROID.md) | Native Android (AAR) integration guide, and the same as agent instructions |
 | `samples/android_java_aar_app` | Working native Android reference app (Java) that consumes the AAR |
+| [`INTEGRATION_IOS.md`](INTEGRATION_IOS.md) / [`AGENT_INTEGRATION_IOS.md`](AGENT_INTEGRATION_IOS.md) | Native iOS (XCFramework) integration guide, and the same as agent instructions |
+| `samples/ios_xcframework_app` | Working native iOS reference app (SwiftUI) that consumes the XCFramework |
 | `distribution/android/aar/facetagr-sdk-release.aar` | Android SDK |
 | `distribution/ios/FaceTagrSDK.xcframework` | iOS SDK (device and simulator) |
 
