@@ -1,0 +1,33 @@
+PODS:
+  - camera_avfoundation (0.0.1):
+    - Flutter
+  - FaceTagrSDKBridge (0.0.1)
+  - Flutter (1.0.0)
+  - image_picker_ios (0.0.1):
+    - Flutter
+
+DEPENDENCIES:
+  - camera_avfoundation (from `.symlinks/plugins/camera_avfoundation/ios`)
+  - FaceTagrSDKBridge (from `.`)
+  - Flutter (from `Flutter`)
+  - image_picker_ios (from `.symlinks/plugins/image_picker_ios/ios`)
+
+EXTERNAL SOURCES:
+  camera_avfoundation:
+    :path: ".symlinks/plugins/camera_avfoundation/ios"
+  FaceTagrSDKBridge:
+    :path: "."
+  Flutter:
+    :path: Flutter
+  image_picker_ios:
+    :path: ".symlinks/plugins/image_picker_ios/ios"
+
+SPEC CHECKSUMS:
+  camera_avfoundation: 769d252259fa21e39ada7399c9dc9c0921af8165
+  FaceTagrSDKBridge: 5a172a9ec451cc6e11b69bd45e25c192d0917f88
+  Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
+  image_picker_ios: 4f2f91b01abdb52842a8e277617df877e40f905b
+
+PODFILE CHECKSUM: fc5f6e7aff9bc4f311ca64dc3f5b74caee9abae1
+
+COCOAPODS: 1.16.2

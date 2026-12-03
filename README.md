@@ -9,6 +9,8 @@ On-device face biometrics for mobile apps: face detection, liveness, embedding e
 | [`INTEGRATION.md`](INTEGRATION.md) | Step-by-step guide to add the SDK to your React Native app (Android and iOS) |
 | [`AGENT_INTEGRATION.md`](AGENT_INTEGRATION.md) | Same integration as ordered, verifiable instructions for an AI coding agent. Give this file to your agent |
 | `samples/react_native_facetagr_app` | Working React Native reference app, including the native bridge code to copy |
+| [`INTEGRATION_FLUTTER.md`](INTEGRATION_FLUTTER.md) / [`AGENT_INTEGRATION_FLUTTER.md`](AGENT_INTEGRATION_FLUTTER.md) | Flutter integration guide, and the same as agent instructions |
+| `samples/flutter_facetagr_app` | Working Flutter reference app, including the native channel handlers to copy |
 | `distribution/android/aar/facetagr-sdk-release.aar` | Android SDK |
 | `distribution/ios/FaceTagrSDK.xcframework` | iOS SDK (device and simulator) |
 
