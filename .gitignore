@@ -67,3 +67,7 @@ distribution/
 *.aab
 *.ipa
 *.dSYM/
+
+# Kotlin compiler session logs
+.kotlin/
+**/.kotlin/
