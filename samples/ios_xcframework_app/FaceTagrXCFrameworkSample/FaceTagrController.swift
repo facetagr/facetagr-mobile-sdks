@@ -15,16 +15,30 @@ final class FaceTagrController: ObservableObject {
     @Published var isWarmUpFailed: Bool = false
     @Published var isSdkReady: Bool = false
     @Published var isHostProvisioningInProgress: Bool = false
-    @Published var deviceToken: String = UserDefaults.standard.string(forKey: "facetagr_host_device_token") ?? ""
-    @Published var registrationAPIURL: String = UserDefaults.standard.string(forKey: "facetagr_registration_api_url") ?? "https://sdk.facetagr.com/facetyckapi/api/"
-    @Published var clientID: String = UserDefaults.standard.string(forKey: "facetagr_registration_client_id") ?? ""
-    @Published var clientAPISecret: String = UserDefaults.standard.string(forKey: "facetagr_registration_client_secret") ?? ""
-    @Published var accessCode: String = UserDefaults.standard.string(forKey: "facetagr_registration_access_code") ?? ""
+    @Published var deviceToken: String = FaceTagrController.savedValue(FaceTagrController.deviceTokenKey) ?? ""
+    @Published var registrationAPIURL: String = FaceTagrController.savedValue(FaceTagrController.apiURLKey) ?? "https://sdk.facetagr.com/facetyckapi/api/"
+    @Published var clientID: String = FaceTagrController.savedValue(FaceTagrController.clientIDKey) ?? ""
+    @Published var clientAPISecret: String = FaceTagrController.savedValue(FaceTagrController.clientSecretKey) ?? ""
+    @Published var accessCode: String = FaceTagrController.savedValue(FaceTagrController.accessCodeKey) ?? ""
 
     private let engine = FaceTagrEngineBridge()
     private var hasStartedWarmUp = false
     private static let totalModelFiles = 8
-    private static let deviceTokenKey = "facetagr_host_device_token"
+    nonisolated private static let deviceTokenKey = "facetagr_host_device_token"
+    nonisolated private static let apiURLKey = "facetagr_registration_api_url"
+    nonisolated private static let clientIDKey = "facetagr_registration_client_id"
+    nonisolated private static let clientSecretKey = "facetagr_registration_client_secret"
+    nonisolated private static let accessCodeKey = "facetagr_registration_access_code"
+
+    /// Older sample versions kept these values in plaintext UserDefaults; they move to the Keychain once.
+    nonisolated private static let migrateLegacyStorage: Void = SampleKeychain.migrateFromUserDefaults(
+        keys: [deviceTokenKey, apiURLKey, clientIDKey, clientSecretKey, accessCodeKey]
+    )
+
+    nonisolated private static func savedValue(_ key: String) -> String? {
+        _ = migrateLegacyStorage
+        return SampleKeychain.string(forKey: key)
+    }
 
     struct LiveAnalysisFeedback: Equatable {
         let statusText: String
@@ -91,7 +105,7 @@ final class FaceTagrController: ObservableObject {
                     currentToken: savedDeviceToken,
                     configuration: savedRegistrationConfiguration
                 )
-                let refreshedToken = UserDefaults.standard.string(forKey: Self.deviceTokenKey) ?? ""
+                let refreshedToken = Self.savedValue(Self.deviceTokenKey) ?? ""
                 if !refreshedToken.isEmpty {
                     initResult = engine.initializeEngine(withLicense: token, refreshToken: refreshedToken) as String
                 }
@@ -143,7 +157,7 @@ final class FaceTagrController: ObservableObject {
                         return
                     }
                     self.deviceToken = registration.deviceToken
-                    UserDefaults.standard.set(registration.deviceToken, forKey: Self.deviceTokenKey)
+                    SampleKeychain.set(registration.deviceToken, forKey: Self.deviceTokenKey)
                     self.persistRegistrationConfiguration(configuration)
                     self.output = "Models saved. Initializing SDK..."
                     self.initialize()
@@ -362,11 +376,10 @@ final class FaceTagrController: ObservableObject {
     }
 
     private func persistRegistrationConfiguration(_ configuration: HostDeviceRegistrationConfiguration) {
-        let defaults = UserDefaults.standard
-        defaults.set(configuration.apiURL, forKey: "facetagr_registration_api_url")
-        defaults.set(configuration.clientID, forKey: "facetagr_registration_client_id")
-        defaults.set(configuration.clientAPISecret, forKey: "facetagr_registration_client_secret")
-        defaults.set(configuration.accessCode, forKey: "facetagr_registration_access_code")
+        SampleKeychain.set(configuration.apiURL, forKey: Self.apiURLKey)
+        SampleKeychain.set(configuration.clientID, forKey: Self.clientIDKey)
+        SampleKeychain.set(configuration.clientAPISecret, forKey: Self.clientSecretKey)
+        SampleKeychain.set(configuration.accessCode, forKey: Self.accessCodeKey)
     }
 
     private func modelsRootDirectory() -> URL {
@@ -382,7 +395,7 @@ final class FaceTagrController: ObservableObject {
         let semaphore = DispatchSemaphore(value: 0)
         HostDeviceRegistration.refreshDeviceToken(configuration: configuration, currentDeviceToken: currentToken) { result in
             if case .success(let registration) = result {
-                UserDefaults.standard.set(registration.deviceToken, forKey: Self.deviceTokenKey)
+                SampleKeychain.set(registration.deviceToken, forKey: Self.deviceTokenKey)
             }
             semaphore.signal()
         }

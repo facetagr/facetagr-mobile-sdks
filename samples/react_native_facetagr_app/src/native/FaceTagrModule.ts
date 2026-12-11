@@ -26,7 +26,8 @@ type NativeFaceTagrSdkModule = {
   initialize(args: InitializeArgs): Promise<InitializeResult>;
   getStoredDeviceToken(): Promise<string | null>;
   storeDeviceToken(token: string): Promise<boolean>;
-  getRegistrationConfig(): Promise<{apiUrl?: string; clientId?: string; clientSecret?: string; otp?: string}>;
+  /** The client secret and OTP stay in native secure storage; only whether they exist is returned. */
+  getRegistrationConfig(): Promise<{apiUrl?: string; clientId?: string; hasSavedCredentials?: boolean}>;
   storeRegistrationConfig(args: RegistrationConfig): Promise<boolean>;
   registerDevice(args: RegistrationConfig): Promise<{deviceToken: string; modelCount: number}>;
   refreshDeviceToken(args: RegistrationConfig & {deviceToken: string}): Promise<{deviceToken: string}>;
@@ -44,7 +45,9 @@ type NativeFaceTagrSdkModule = {
 export type RegistrationConfig = {
   apiUrl: string;
   clientId: string;
+  /** Leave blank to use the secret saved in native secure storage. */
   clientSecret: string;
+  /** Leave blank to use the OTP saved in native secure storage. */
   otp: string;
 };
 

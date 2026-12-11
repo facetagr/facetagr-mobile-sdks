@@ -124,9 +124,9 @@ The JS API is in `src/native/FaceTagrModule.ts`. Implement this flow in the app'
    const result = await FaceTagrModule.initialize({licenseToken, ...(refreshToken ? {refreshToken} : {})});
    ```
    `result.success` true means ready. Do not call any face API before that.
-3. **Token expiry:** if `result.message` contains `6001`, call `refreshDeviceToken({apiUrl, clientId, clientSecret, otp, deviceToken})` with the stored token, then call `initialize` again. This does not re-download models.
+3. **Token expiry:** if `result.message` contains `6001`, call `refreshDeviceToken({apiUrl, clientId, clientSecret: '', otp: '', deviceToken})` with the stored token (blank secret and OTP use the values saved natively), then call `initialize` again. This does not re-download models.
 4. **Face operations** (only after ready): `registerFace`, `deleteFace`, `analyzeImage` (live match, call periodically with captured photos), `shutdown` when done.
-5. Do not store the Client API secret in plain app storage or source for production. Ask the user how the app should obtain it.
+5. Do not store the Client API secret in plain app storage or source, and never return it to JS. The sample keeps it in the Keystore / Keychain. For production, prefer a backend that calls the registration API; ask the user how the app should obtain it. If the customer uses a registration host other than `sdk.facetagr.com`, add it to the native allowlists (`ALLOWED_API_HOSTS` in `HostDeviceRegistration.kt`, `RegistrationAPIPolicy.allowedHosts` in `HostDeviceRegistration.swift`).
 
 ## 7. Verification checklist (report each item to the user)
 

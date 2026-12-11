@@ -56,7 +56,7 @@ agent, give it [`AGENT_INTEGRATION.md`](AGENT_INTEGRATION.md) instead.
 
 ## 5. Start-up sequence (see `MainActivity.java`)
 
-1. Read the stored `DeviceToken` (SharedPreferences in the sample).
+1. Read the stored `DeviceToken` (Keystore-encrypted storage in the sample, `SecureStore`).
 2. No token → run provisioning: POST `{apiUrl}/initializedeviceregistration` with Client API
    ID, secret and OTP, download every URL in `ModelDetails` into one directory, call
    `FaceTagrClient.shared.saveModelFiles(...)`, store the returned `DeviceToken`.
@@ -82,6 +82,10 @@ extra setup beyond section 4. Port `HostDeviceRegistration.java` or call it from
 - [ ] Camera permission requested at runtime
 - [ ] Device registration succeeds; models provisioned on first run; `6001` refresh tested
 - [ ] Client API secret is **not** hard-coded (the sample takes it as input for demo purposes only)
+- [ ] Client API secret, OTP and `DeviceToken` are stored encrypted (Android Keystore; see `SecureStore` in the sample), never in plain SharedPreferences
+- [ ] `android:allowBackup="false"` and `dataExtractionRules` keep these values out of backups and device transfer
+- [ ] The API URL is checked: `https://` only, host in an allowlist (`ALLOWED_API_HOSTS`); model URLs must be `https://`
+- [ ] Production: prefer your backend calling the registration API, so the client secret never reaches the device
 - [ ] Release build tested on a physical device; keep rule added
 - [ ] App size reviewed: the AAR adds roughly 16 MB plus downloaded models
 

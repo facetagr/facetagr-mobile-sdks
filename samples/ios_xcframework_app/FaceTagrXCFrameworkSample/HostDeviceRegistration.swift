@@ -150,6 +150,9 @@ enum HostDeviceRegistration {
         guard let url = URL(string: endpoint), !configuration.apiURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw HostDeviceRegistrationError.invalidConfiguration("Registration API URL is required")
         }
+        if let reason = RegistrationAPIPolicy.rejectionReason(for: endpoint) {
+            throw HostDeviceRegistrationError.invalidConfiguration(reason)
+        }
         guard !configuration.clientID.isEmpty else {
             throw HostDeviceRegistrationError.invalidConfiguration("Client API ID is required")
         }
@@ -227,6 +230,9 @@ enum HostDeviceRegistration {
                   let url = URL(string: urlText), !urlText.isEmpty else {
                 throw HostDeviceRegistrationError.invalidResponse("Invalid model URL entry")
             }
+            guard RegistrationAPIPolicy.isAllowedModelURL(url) else {
+                throw HostDeviceRegistrationError.invalidResponse("Model URL must use https://")
+            }
             return (fileName, url)
         }
     }
@@ -296,5 +302,85 @@ private extension ISO8601DateFormatter {
         formatter.formatOptions = [.withInternetDateTime, .withDashSeparatorInDate, .withColonSeparatorInTime]
         formatter.timeZone = TimeZone(secondsFromGMT: 0)
         return formatter.string(from: Date()).replacingOccurrences(of: "Z", with: "")
+    }
+}
+
+// MARK: - Sample security helpers
+
+/// Hosts the registration API may be called on. Credentials (client ID, OTP and
+/// the request hash) are only ever sent to these hosts over HTTPS. Add the host
+/// FaceTagr gave you if it is different.
+enum RegistrationAPIPolicy {
+    static let allowedHosts: Set<String> = ["sdk.facetagr.com"]
+
+    /// Returns nil when the URL is allowed, otherwise the reason it is refused.
+    static func rejectionReason(for apiURL: String) -> String? {
+        guard let url = URL(string: apiURL.trimmingCharacters(in: .whitespacesAndNewlines)),
+                    let host = url.host?.lowercased() else {
+            return "API URL is not a valid URL"
+        }
+        guard url.scheme?.lowercased() == "https" else { return "API URL must use https://" }
+        guard allowedHosts.contains(host) else { return "API host \(host) is not in the allowed list" }
+        return nil
+    }
+
+    /// Model download URLs must use HTTPS.
+    static func isAllowedModelURL(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == "https"
+    }
+}
+
+/// Stores the client API secret, OTP, DeviceToken and registration settings in
+/// the Keychain with `AfterFirstUnlockThisDeviceOnly`: encrypted at rest, not in
+/// iCloud or encrypted backups, and not moved to a new device. Keychain items
+/// survive app deletion, so call `removeAll` when the user signs out or resets.
+///
+/// Production apps should avoid keeping the client API secret on the device at
+/// all: let your backend call the registration API and hand the app only the
+/// DeviceToken.
+enum SampleKeychain {
+    private static let service = (Bundle.main.bundleIdentifier ?? "com.facetagr.sample") + ".registration"
+
+    private static func baseQuery(_ key: String) -> [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: key,
+        ]
+    }
+
+    static func string(forKey key: String) -> String? {
+        var query = baseQuery(key)
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        var item: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess, let data = item as? Data else {
+            return nil
+        }
+        return String(data: data, encoding: .utf8)
+    }
+
+    @discardableResult
+    static func set(_ value: String?, forKey key: String) -> Bool {
+        SecItemDelete(baseQuery(key) as CFDictionary)
+        guard let value, !value.isEmpty else { return true }
+        var item = baseQuery(key)
+        item[kSecValueData as String] = Data(value.utf8)
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+    }
+
+    static func removeAll(keys: [String]) {
+        keys.forEach { SecItemDelete(baseQuery($0) as CFDictionary) }
+    }
+
+    /// Moves plaintext values written to UserDefaults by older sample versions into the Keychain and deletes them.
+    static func migrateFromUserDefaults(keys: [String]) {
+        let defaults = UserDefaults.standard
+        for key in keys {
+            guard let value = defaults.string(forKey: key) else { continue }
+            if string(forKey: key) == nil { set(value, forKey: key) }
+            defaults.removeObject(forKey: key)
+        }
     }
 }

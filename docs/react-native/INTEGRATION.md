@@ -222,8 +222,12 @@ const result = await FaceTagrModule.initialize({
 
 // 3. If result.message contains "6001" the token expired:
 //    refresh it (token only, models are not downloaded again) and initialize again.
-await FaceTagrModule.refreshDeviceToken({apiUrl, clientId, clientSecret, otp, deviceToken});
+// Pass clientSecret / otp as '' to use the values saved natively at registration.
+await FaceTagrModule.refreshDeviceToken({apiUrl, clientId, clientSecret: '', otp: '', deviceToken});
 ```
+
+The client secret and OTP stay in native secure storage (Android Keystore / iOS Keychain).
+`getRegistrationConfig()` returns only `apiUrl`, `clientId` and `hasSavedCredentials`.
 
 **API URL.** The native helpers accept either the full `.../initializedeviceregistration`
 URL or just the base URL and append `/initializedeviceregistration` for registration and
@@ -263,6 +267,10 @@ have not been provisioned yet (run **Register Device**).
 - [ ] Device registration succeeds and models are provisioned on first run
 - [ ] `6001` refresh path tested (expired `DeviceToken`)
 - [ ] Client API secret is **not** hard-coded in the app; the sample takes it as input
+- [ ] The client secret, OTP and `DeviceToken` are stored natively in the Keystore / Keychain; the secret is never returned to JS
+- [ ] Android: `allowBackup="false"` and `dataExtractionRules`; iOS: Keychain with a `ThisDeviceOnly` accessibility class
+- [ ] The API URL is checked natively: `https://` only, host in the allowlist; model URLs must be `https://`
+- [ ] Production: prefer your backend calling the registration API, so the client secret never reaches the device
       for demo purposes only. Store/fetch it securely in production
 - [ ] Release builds tested on a physical Android and iOS device
 - [ ] App size reviewed: the SDK adds roughly 16 MB (Android AAR) / 43 MB (iOS framework)

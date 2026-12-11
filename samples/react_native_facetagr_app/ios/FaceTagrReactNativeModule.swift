@@ -6,6 +6,12 @@ final class FaceTagrReactNativeModule: NSObject {
   private let workerQueue = DispatchQueue(label: "com.facetagr.reactnative.sample.worker", qos: .userInitiated)
   private let engine = FaceTagrSDKWrapper()
 
+  override init() {
+    super.init()
+    // Older sample versions kept these values in plaintext UserDefaults.
+    SampleKeychain.migrateFromUserDefaults(keys: Self.storedKeys)
+  }
+
   @objc
   func initialize(
     _ args: NSDictionary,
@@ -32,7 +38,7 @@ final class FaceTagrReactNativeModule: NSObject {
 
   @objc
   func getStoredDeviceToken(_ resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
-    resolve(UserDefaults.standard.string(forKey: Self.deviceTokenKey))
+    resolve(SampleKeychain.string(forKey: Self.deviceTokenKey))
   }
 
   @objc
@@ -42,21 +48,24 @@ final class FaceTagrReactNativeModule: NSObject {
       reject("invalid_args", "DeviceToken is required", nil)
       return
     }
-    UserDefaults.standard.set(value, forKey: Self.deviceTokenKey)
+    guard SampleKeychain.set(value, forKey: Self.deviceTokenKey) else {
+      reject("storage_failed", "Unable to save DeviceToken to the Keychain", nil)
+      return
+    }
     resolve(true)
   }
 
+  /// Returns the saved API URL and client ID. The client secret and OTP never
+  /// cross the bridge: `hasSavedCredentials` says whether the Keychain holds them,
+  /// and registerDevice / refreshDeviceToken use them when JS passes them blank.
   @objc
   func getRegistrationConfig(_ resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
-    var config: [String: String] = [:]
-    for (key, defaultsKey) in [
-      ("apiUrl", Self.apiURLKey),
-      ("clientId", Self.clientIDKey),
-      ("clientSecret", Self.clientSecretKey),
-      ("otp", Self.otpKey),
-    ] {
-      if let value = UserDefaults.standard.string(forKey: defaultsKey) { config[key] = value }
-    }
+    var config: [String: Any] = [:]
+    if let value = SampleKeychain.string(forKey: Self.apiURLKey) { config["apiUrl"] = value }
+    if let value = SampleKeychain.string(forKey: Self.clientIDKey) { config["clientId"] = value }
+    config["hasSavedCredentials"] =
+      SampleKeychain.string(forKey: Self.clientSecretKey)?.isEmpty == false &&
+      SampleKeychain.string(forKey: Self.otpKey)?.isEmpty == false
     resolve(config)
   }
 
@@ -66,10 +75,20 @@ final class FaceTagrReactNativeModule: NSObject {
       reject("invalid_args", "Registration configuration is incomplete", nil)
       return
     }
-    UserDefaults.standard.set(config.apiURL, forKey: Self.apiURLKey)
-    UserDefaults.standard.set(config.clientID, forKey: Self.clientIDKey)
-    UserDefaults.standard.set(config.clientSecret, forKey: Self.clientSecretKey)
-    UserDefaults.standard.set(config.otp, forKey: Self.otpKey)
+    if let reason = RegistrationAPIPolicy.rejectionReason(for: config.apiURL) {
+      reject("invalid_args", reason, nil)
+      return
+    }
+    let saved = [
+      SampleKeychain.set(config.apiURL, forKey: Self.apiURLKey),
+      SampleKeychain.set(config.clientID, forKey: Self.clientIDKey),
+      SampleKeychain.set(config.clientSecret, forKey: Self.clientSecretKey),
+      SampleKeychain.set(config.otp, forKey: Self.otpKey),
+    ].allSatisfy { $0 }
+    guard saved else {
+      reject("storage_failed", "Unable to save registration settings to the Keychain", nil)
+      return
+    }
     resolve(true)
   }
 
@@ -287,9 +306,14 @@ final class FaceTagrReactNativeModule: NSObject {
 
   private func registrationConfig(_ args: NSDictionary) -> HostDeviceRegistration.Config? {
     guard let apiURL = args["apiUrl"] as? String,
-          let clientID = args["clientId"] as? String,
-          let clientSecret = args["clientSecret"] as? String,
-          let otp = args["otp"] as? String else { return nil }
+          let clientID = args["clientId"] as? String else { return nil }
+    // Blank secret / OTP from JS means "use the values saved in the Keychain".
+    func valueOrSaved(_ key: String, _ savedKey: String) -> String {
+      let given = (args[key] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+      return given.isEmpty ? (SampleKeychain.string(forKey: savedKey) ?? "") : given
+    }
+    let clientSecret = valueOrSaved("clientSecret", Self.clientSecretKey)
+    let otp = valueOrSaved("otp", Self.otpKey)
     let values = [apiURL, clientID, clientSecret, otp].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
     guard values.allSatisfy({ !$0.isEmpty }) else { return nil }
     return HostDeviceRegistration.Config(apiURL: values[0], clientID: values[1], clientSecret: values[2], otp: values[3])
@@ -370,5 +394,6 @@ final class FaceTagrReactNativeModule: NSObject {
   private static let clientIDKey = "facetagr_react_native_client_id"
   private static let clientSecretKey = "facetagr_react_native_client_secret"
   private static let otpKey = "facetagr_react_native_otp"
+  private static let storedKeys = [deviceTokenKey, apiURLKey, clientIDKey, clientSecretKey, otpKey]
 
 }

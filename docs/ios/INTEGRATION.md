@@ -49,7 +49,7 @@ Add the FaceTagr face SDK (`FaceTagrSDK.xcframework`) to a native iOS app. Refer
 
 ## 5. Start-up sequence (see `FaceTagrController.swift`)
 
-1. Read the stored `DeviceToken` (UserDefaults in the sample).
+1. Read the stored `DeviceToken` (Keychain in the sample, `SampleKeychain`).
 2. No token → provision: POST `{apiUrl}/initializedeviceregistration` with Client API ID,
    secret and OTP, download every `ModelDetails.PresignedURL` into one directory, call
    `saveModelFilesFromDirectory:`, store the returned `DeviceToken`.
@@ -72,6 +72,9 @@ mismatch, `4004` license expired, `4006` platform mismatch, `6001` refresh token
 - [ ] Camera (and photo library) usage strings in Info.plist
 - [ ] Registration succeeds; models provisioned on first run; `6001` refresh tested
 - [ ] Client API secret is **not** hard-coded (the sample takes it as input for demo purposes only)
+- [ ] Client API secret, OTP and `DeviceToken` are stored in the Keychain (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`; see `SampleKeychain`), never in UserDefaults
+- [ ] The API URL is checked: `https://` only, host in an allowlist (`RegistrationAPIPolicy.allowedHosts`); model URLs must be `https://`
+- [ ] Production: prefer your backend calling the registration API, so the client secret never reaches the device
 - [ ] Release build tested on a physical device
 - [ ] App size reviewed: the XCFramework adds roughly 43 MB plus downloaded models
 

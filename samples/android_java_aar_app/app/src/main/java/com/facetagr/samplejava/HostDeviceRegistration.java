@@ -42,6 +42,13 @@ final class HostDeviceRegistration {
     private static final int CONNECT_TIMEOUT_MS = 15_000;
     private static final int READ_TIMEOUT_MS = 30_000;
 
+    /**
+     * Hosts the registration API may be called on. Credentials (client ID, OTP and
+     * the request hash) are only ever sent to these hosts over HTTPS. Add the host
+     * FaceTagr gave you if it is different.
+     */
+    static final String[] ALLOWED_API_HOSTS = {"sdk.facetagr.com"};
+
     private HostDeviceRegistration() {
     }
 
@@ -197,7 +204,11 @@ final class HostDeviceRegistration {
     }
 
     private static void downloadFile(String sourceUrl, File destination) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(sourceUrl).openConnection();
+        URL url = new URL(sourceUrl);
+        if (!"https".equalsIgnoreCase(url.getProtocol())) {
+            throw new IOException("Model URL must use https://");
+        }
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         connection.setRequestMethod("GET");
         connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
         connection.setReadTimeout(READ_TIMEOUT_MS);
@@ -280,7 +291,26 @@ final class HostDeviceRegistration {
         }
     }
 
+    /** Throws unless the URL is HTTPS and its host is in {@link #ALLOWED_API_HOSTS}. */
+    static void requireAllowedApiUrl(String apiUrl) {
+        URL url;
+        try {
+            url = new URL(apiUrl.trim());
+        } catch (Exception exception) {
+            throw new IllegalArgumentException("API URL is not a valid URL");
+        }
+        if (!"https".equalsIgnoreCase(url.getProtocol())) {
+            throw new IllegalArgumentException("API URL must use https://");
+        }
+        String host = url.getHost().toLowerCase(Locale.US);
+        for (String allowed : ALLOWED_API_HOSTS) {
+            if (allowed.equals(host)) return;
+        }
+        throw new IllegalArgumentException("API host " + host + " is not in the allowed list");
+    }
+
     private static String registrationEndpoint(String apiUrl) {
+        requireAllowedApiUrl(apiUrl);
         String endpoint = apiUrl.trim().replaceAll("/+\\z", "");
         if (endpoint.toLowerCase(Locale.US).endsWith("/initializedeviceregistration")) {
             return endpoint;
@@ -289,6 +319,7 @@ final class HostDeviceRegistration {
     }
 
     private static String refreshEndpoint(String apiUrl) {
+        requireAllowedApiUrl(apiUrl);
         String endpoint = apiUrl.trim().replaceAll("/+\\z", "");
         String lower = endpoint.toLowerCase(Locale.US);
         if (lower.endsWith("/refreshdevicetoken")) {

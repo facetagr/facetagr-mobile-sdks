@@ -30,6 +30,9 @@ class FaceTagrSdkModule(
 ) : ReactContextBaseJavaModule(reactContext) {
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val secureStore = SecureStore(reactContext, SECURE_PREFS_NAME).apply {
+        migrateLegacyPlaintext(LEGACY_PREFS_NAME, TOKEN_KEY, API_URL_KEY, CLIENT_ID_KEY, CLIENT_SECRET_KEY, OTP_KEY)
+    }
 
     override fun getName(): String = "FaceTagrSdkModule"
 
@@ -70,7 +73,7 @@ class FaceTagrSdkModule(
 
     @ReactMethod
     fun getStoredDeviceToken(promise: Promise) {
-        resolve(promise, reactContext.getSharedPreferences(PREFS_NAME, 0).getString(TOKEN_KEY, null))
+        resolve(promise, secureStore.getString(TOKEN_KEY))
     }
 
     @ReactMethod
@@ -80,18 +83,24 @@ class FaceTagrSdkModule(
             promise.reject("invalid_args", "DeviceToken is required")
             return
         }
-        reactContext.getSharedPreferences(PREFS_NAME, 0).edit().putString(TOKEN_KEY, value).apply()
+        secureStore.putString(TOKEN_KEY, value)
         resolve(promise, true)
     }
 
+    /**
+     * Returns the saved API URL and client ID. The client secret and OTP never
+     * cross the bridge: `hasSavedCredentials` says whether native code holds them,
+     * and registerDevice / refreshDeviceToken use them when JS passes them blank.
+     */
     @ReactMethod
     fun getRegistrationConfig(promise: Promise) {
-        val prefs = reactContext.getSharedPreferences(PREFS_NAME, 0)
         resolve(promise, Arguments.createMap().apply {
-            prefs.getString(API_URL_KEY, null)?.let { putString("apiUrl", it) }
-            prefs.getString(CLIENT_ID_KEY, null)?.let { putString("clientId", it) }
-            prefs.getString(CLIENT_SECRET_KEY, null)?.let { putString("clientSecret", it) }
-            prefs.getString(OTP_KEY, null)?.let { putString("otp", it) }
+            secureStore.getString(API_URL_KEY)?.let { putString("apiUrl", it) }
+            secureStore.getString(CLIENT_ID_KEY)?.let { putString("clientId", it) }
+            putBoolean(
+                "hasSavedCredentials",
+                !secureStore.getString(CLIENT_SECRET_KEY).isNullOrBlank() && !secureStore.getString(OTP_KEY).isNullOrBlank()
+            )
         })
     }
 
@@ -102,12 +111,16 @@ class FaceTagrSdkModule(
             promise.reject("invalid_args", "Registration configuration is incomplete")
             return
         }
-        reactContext.getSharedPreferences(PREFS_NAME, 0).edit()
-            .putString(API_URL_KEY, config.apiUrl)
-            .putString(CLIENT_ID_KEY, config.clientId)
-            .putString(CLIENT_SECRET_KEY, config.clientSecret)
-            .putString(OTP_KEY, config.otp)
-            .apply()
+        try {
+            HostDeviceRegistration.requireAllowedApiUrl(config.apiUrl)
+        } catch (error: IllegalArgumentException) {
+            promise.reject("invalid_args", error.message)
+            return
+        }
+        secureStore.putString(API_URL_KEY, config.apiUrl)
+        secureStore.putString(CLIENT_ID_KEY, config.clientId)
+        secureStore.putString(CLIENT_SECRET_KEY, config.clientSecret)
+        secureStore.putString(OTP_KEY, config.otp)
         resolve(promise, true)
     }
 
@@ -408,8 +421,11 @@ class FaceTagrSdkModule(
     private fun registrationConfig(args: ReadableMap): HostDeviceRegistration.Config? {
         val apiUrl = args.getString("apiUrl")?.trim().orEmpty()
         val clientId = args.getString("clientId")?.trim().orEmpty()
+        // Blank secret / OTP from JS means "use the values saved natively".
         val clientSecret = args.getString("clientSecret")?.trim().orEmpty()
+            .ifBlank { secureStore.getString(CLIENT_SECRET_KEY).orEmpty() }
         val otp = args.getString("otp")?.trim().orEmpty()
+            .ifBlank { secureStore.getString(OTP_KEY).orEmpty() }
         if (apiUrl.isBlank() || clientId.isBlank() || clientSecret.isBlank() || otp.isBlank()) return null
         return HostDeviceRegistration.Config(apiUrl, clientId, clientSecret, otp)
     }
@@ -481,7 +497,9 @@ class FaceTagrSdkModule(
     }
 
     private companion object {
-        const val PREFS_NAME = "facetagr_react_native_host"
+        // Older sample versions kept values in plaintext under this name; migrated on first use.
+        const val LEGACY_PREFS_NAME = "facetagr_react_native_host"
+        const val SECURE_PREFS_NAME = "facetagr_react_native_host_secure"
         const val TOKEN_KEY = "device_token"
         const val API_URL_KEY = "api_url"
         const val CLIENT_ID_KEY = "client_id"

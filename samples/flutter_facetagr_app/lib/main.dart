@@ -4,7 +4,6 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:camera/camera.dart';
-import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -66,8 +65,16 @@ class _FaceTagrHomePageState extends State<FaceTagrHomePage> {
   final TextEditingController _otpController = TextEditingController();
   final ImagePicker _imagePicker = ImagePicker();
 
+  /// Hosts the registration API may be called on. Credentials (client ID, OTP
+  /// and the request hash) are only sent to these hosts over HTTPS. Keep in sync
+  /// with the native allowlists; add the host FaceTagr gave you if it differs.
+  static const Set<String> _allowedApiHosts = {'sdk.facetagr.com'};
+
   bool _busy = false;
   bool _sdkReady = false;
+  // True when native secure storage holds the client secret and OTP from an
+  // earlier registration. They are never read back into Dart.
+  bool _hasSavedCredentials = false;
   bool _initializing = true;
   String _statusText = 'SDK is initializing in the background...';
 
@@ -209,10 +216,12 @@ class _FaceTagrHomePageState extends State<FaceTagrHomePage> {
       }
     }
 
-    setIfBlank(_apiUrlController, config['apiUrl']);
+    final savedApiUrl = config['apiUrl'];
+    if (savedApiUrl is String && savedApiUrl.trim().isNotEmpty) {
+      _apiUrlController.text = savedApiUrl;
+    }
     setIfBlank(_clientIdController, config['clientId']);
-    setIfBlank(_clientSecretController, config['clientSecret']);
-    setIfBlank(_otpController, config['otp']);
+    _hasSavedCredentials = config['hasSavedCredentials'] == true;
   }
 
   Future<void> _refreshDeviceToken(String? currentToken) async {
@@ -220,12 +229,12 @@ class _FaceTagrHomePageState extends State<FaceTagrHomePage> {
     try {
       final apiUrl = _apiUrlController.text.trim();
       final clientId = _clientIdController.text.trim();
+      // Blank secret / OTP: native code signs with the values saved at registration.
       final clientSecret = _clientSecretController.text.trim();
       final otp = _otpController.text.trim();
-      if (apiUrl.isEmpty ||
-          clientId.isEmpty ||
-          clientSecret.isEmpty ||
-          otp.isEmpty) {
+      final hasCredentials =
+          _hasSavedCredentials || (clientSecret.isNotEmpty && otp.isNotEmpty);
+      if (apiUrl.isEmpty || clientId.isEmpty || !hasCredentials) {
         return;
       }
       setState(() => _statusText = 'Device token expired. Refreshing token...');
@@ -285,7 +294,11 @@ class _FaceTagrHomePageState extends State<FaceTagrHomePage> {
         await destination.parent.create(recursive: true);
         final client = HttpClient();
         try {
-          final request = await client.getUrl(Uri.parse(model.url));
+          final modelUri = Uri.parse(model.url);
+          if (modelUri.scheme.toLowerCase() != 'https') {
+            throw StateError('Model URL must use https://.');
+          }
+          final request = await client.getUrl(modelUri);
           final downloaded = await request.close();
           if (downloaded.statusCode < 200 || downloaded.statusCode > 299) {
             throw StateError(
@@ -320,8 +333,26 @@ class _FaceTagrHomePageState extends State<FaceTagrHomePage> {
     required Map<String, Object?> deviceInfo,
     String? deviceToken,
   }) async {
+    _requireAllowedApiUrl(endpoint);
     final utcDateTime = _utcDateTime();
-    final requestId = (100000 + Random().nextInt(900000)).toString();
+    final requestId = (100000 + Random.secure().nextInt(900000)).toString();
+    // The hash is computed natively so a saved client secret never enters Dart.
+    // Blank clientSecret / otp tell native code to use the saved values.
+    final signed = await _channel.invokeMapMethod<String, Object?>(
+      'signRegistrationRequest',
+      <String, Object?>{
+        'clientId': clientId,
+        'utcDateTime': utcDateTime,
+        'requestId': requestId,
+        'clientSecret': clientSecret,
+        'otp': otp,
+      },
+    );
+    final hash = signed?['hash'] as String?;
+    final accessCode = signed?['accessCode'] as String?;
+    if (hash == null || hash.isEmpty || accessCode == null || accessCode.isEmpty) {
+      throw StateError('Unable to sign the registration request.');
+    }
     final payload = <String, Object?>{
       'ClientID': clientId,
       'DeviceUUID': deviceInfo['deviceUuid'] ?? '',
@@ -332,16 +363,11 @@ class _FaceTagrHomePageState extends State<FaceTagrHomePage> {
       'Email': '',
       'Phone': '',
       'CameraName': '${deviceInfo['deviceName'] ?? 'Flutter'}_cam',
-      'AccessCode': otp,
+      'AccessCode': accessCode,
       'CameraLocation': '${deviceInfo['deviceName'] ?? 'Flutter'}_cam',
       'AppType': '1',
       'RequestID': requestId,
-      'Hash': sha512
-          .convert(
-            utf8.encode(clientId + utcDateTime + requestId + clientSecret),
-          )
-          .toString()
-          .toUpperCase(),
+      'Hash': hash,
       'UTCDateTime': utcDateTime,
       'Appversion': deviceInfo['appVersion'] ?? '1.0.0',
       if (deviceToken != null) 'DeviceToken': deviceToken,
@@ -599,6 +625,21 @@ class _FaceTagrHomePageState extends State<FaceTagrHomePage> {
       throw StateError('Invalid model file path.');
     }
     return destination;
+  }
+
+  /// Throws unless [apiUrl] is HTTPS and its host is in [_allowedApiHosts].
+  void _requireAllowedApiUrl(String apiUrl) {
+    final uri = Uri.tryParse(apiUrl.trim());
+    if (uri == null || uri.host.isEmpty) {
+      throw StateError('API URL is not a valid URL.');
+    }
+    if (uri.scheme.toLowerCase() != 'https') {
+      throw StateError('API URL must use https://.');
+    }
+    final host = uri.host.toLowerCase();
+    if (!_allowedApiHosts.contains(host)) {
+      throw StateError('API host $host is not in the allowed list.');
+    }
   }
 
   String _registrationEndpoint(String apiUrl) {

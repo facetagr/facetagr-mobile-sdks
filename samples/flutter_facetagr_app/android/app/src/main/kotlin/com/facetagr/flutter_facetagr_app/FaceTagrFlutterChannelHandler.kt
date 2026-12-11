@@ -19,6 +19,9 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.net.URL
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -29,6 +32,9 @@ class FaceTagrFlutterChannelHandler(
 ) : MethodChannel.MethodCallHandler {
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
     private var channel: MethodChannel? = null
+    private val secureStore = SecureStore(appContext, SECURE_PREFS).apply {
+        migrateLegacyPlaintext(LEGACY_PREFS, TOKEN_KEY, API_URL_KEY, CLIENT_ID_KEY, CLIENT_SECRET_KEY, OTP_KEY)
+    }
 
     fun register(binaryMessenger: BinaryMessenger) {
         channel = MethodChannel(binaryMessenger, channelName).also {
@@ -50,6 +56,7 @@ class FaceTagrFlutterChannelHandler(
             "storeDeviceToken" -> storeDeviceToken(call, result)
             "getRegistrationConfig" -> getRegistrationConfig(result)
             "storeRegistrationConfig" -> storeRegistrationConfig(call, result)
+            "signRegistrationRequest" -> signRegistrationRequest(call, result)
             "registerFace" -> registerFace(call, result)
             "deleteFace" -> deleteFace(call, result)
             "updateEnrollmentLimit" -> updateEnrollmentLimit(call, result)
@@ -112,9 +119,7 @@ class FaceTagrFlutterChannelHandler(
     }
 
     private fun getStoredDeviceToken(result: MethodChannel.Result) {
-        val token = appContext.getSharedPreferences(TOKEN_PREFS, Context.MODE_PRIVATE)
-            .getString(TOKEN_KEY, null)
-        respond(result, token)
+        respond(result, secureStore.getString(TOKEN_KEY))
     }
 
     private fun storeDeviceToken(call: MethodCall, result: MethodChannel.Result) {
@@ -123,21 +128,61 @@ class FaceTagrFlutterChannelHandler(
             result.error("invalid_args", "DeviceToken is required", null)
             return
         }
-        appContext.getSharedPreferences(TOKEN_PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .putString(TOKEN_KEY, token)
-            .apply()
+        secureStore.putString(TOKEN_KEY, token)
         respond(result, true)
     }
 
+    /**
+     * Returns the saved API URL and client ID. The client secret never crosses the
+     * channel: `hasSavedCredentials` says whether native code holds it, and
+     * signRegistrationRequest computes the request hash with it.
+     */
     private fun getRegistrationConfig(result: MethodChannel.Result) {
-        val prefs = appContext.getSharedPreferences(TOKEN_PREFS, Context.MODE_PRIVATE)
         respond(result, mapOf(
-            "apiUrl" to prefs.getString("api_url", null),
-            "clientId" to prefs.getString("client_id", null),
-            "clientSecret" to prefs.getString("client_secret", null),
-            "otp" to prefs.getString("otp", null)
+            "apiUrl" to secureStore.getString(API_URL_KEY),
+            "clientId" to secureStore.getString(CLIENT_ID_KEY),
+            "hasSavedCredentials" to (
+                !secureStore.getString(CLIENT_SECRET_KEY).isNullOrBlank() &&
+                    !secureStore.getString(OTP_KEY).isNullOrBlank()
+                )
         ))
+    }
+
+    /**
+     * Computes the registration `Hash` (SHA-512 of clientId + utcDateTime +
+     * requestId + secret) so Dart never needs the saved secret. A blank
+     * `clientSecret` / `otp` argument means "use the saved value". Returns the
+     * hash and the OTP to put in the request as `AccessCode`.
+     */
+    private fun signRegistrationRequest(call: MethodCall, result: MethodChannel.Result) {
+        val clientId = call.argument<String>("clientId")?.trim().orEmpty()
+        val utcDateTime = call.argument<String>("utcDateTime")?.trim().orEmpty()
+        val requestId = call.argument<String>("requestId")?.trim().orEmpty()
+        val clientSecret = call.argument<String>("clientSecret")?.trim().orEmpty()
+            .ifBlank { secureStore.getString(CLIENT_SECRET_KEY).orEmpty() }
+        val otp = call.argument<String>("otp")?.trim().orEmpty()
+            .ifBlank { secureStore.getString(OTP_KEY).orEmpty() }
+        if (clientId.isBlank() || utcDateTime.isBlank() || requestId.isBlank() || clientSecret.isBlank() || otp.isBlank()) {
+            result.error("invalid_args", "Client ID, timestamp, request ID, client secret and OTP are required", null)
+            return
+        }
+        val hash = MessageDigest.getInstance("SHA-512")
+            .digest((clientId + utcDateTime + requestId + clientSecret).toByteArray(StandardCharsets.UTF_8))
+            .joinToString("") { "%02X".format(Locale.US, it) }
+        respond(result, mapOf("hash" to hash, "accessCode" to otp))
+    }
+
+    /** Returns null when the URL is HTTPS on an allowed host, otherwise the reason it is refused. */
+    private fun apiUrlRejectionReason(apiUrl: String): String? {
+        val url = try {
+            URL(apiUrl)
+        } catch (error: Exception) {
+            return "API URL is not a valid URL"
+        }
+        if (!url.protocol.equals("https", ignoreCase = true)) return "API URL must use https://"
+        val host = url.host.lowercase(Locale.US)
+        if (host !in ALLOWED_API_HOSTS) return "API host $host is not in the allowed list"
+        return null
     }
 
     private fun storeRegistrationConfig(call: MethodCall, result: MethodChannel.Result) {
@@ -149,12 +194,14 @@ class FaceTagrFlutterChannelHandler(
             result.error("invalid_args", "Registration configuration is incomplete", null)
             return
         }
-        appContext.getSharedPreferences(TOKEN_PREFS, Context.MODE_PRIVATE).edit()
-            .putString("api_url", apiUrl)
-            .putString("client_id", clientId)
-            .putString("client_secret", clientSecret)
-            .putString("otp", otp)
-            .apply()
+        apiUrlRejectionReason(apiUrl)?.let {
+            result.error("invalid_args", it, null)
+            return
+        }
+        secureStore.putString(API_URL_KEY, apiUrl)
+        secureStore.putString(CLIENT_ID_KEY, clientId)
+        secureStore.putString(CLIENT_SECRET_KEY, clientSecret)
+        secureStore.putString(OTP_KEY, otp)
         respond(result, true)
     }
 
@@ -372,8 +419,21 @@ class FaceTagrFlutterChannelHandler(
     }
 
     companion object {
-        private const val TOKEN_PREFS = "facetagr_flutter_host"
+        // Older sample versions kept values in plaintext under this name; migrated on first use.
+        private const val LEGACY_PREFS = "facetagr_flutter_host"
+        private const val SECURE_PREFS = "facetagr_flutter_host_secure"
         private const val TOKEN_KEY = "device_token"
+        private const val API_URL_KEY = "api_url"
+        private const val CLIENT_ID_KEY = "client_id"
+        private const val CLIENT_SECRET_KEY = "client_secret"
+        private const val OTP_KEY = "otp"
+
+        /**
+         * Hosts the registration API may be called on (keep in sync with
+         * `_allowedApiHosts` in lib/main.dart). Add the host FaceTagr gave you if
+         * it is different.
+         */
+        private val ALLOWED_API_HOSTS = setOf("sdk.facetagr.com")
     }
 
     private fun bitmapFromYuv(width: Int, height: Int, planes: List<Map<String, Any?>>): Bitmap? {

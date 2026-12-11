@@ -47,7 +47,10 @@ import kotlin.jvm.functions.Function1;
 public class MainActivity extends AppCompatActivity {
     private static final String TEMP_CAPTURE_FILE_NAME = "facetagr_capture.jpg";
     private static final String REGISTRATION_API_URL = "https://sdk.facetagr.com/facetyckapi/api/";
-    private static final String REGISTRATION_PREFS = "facetagr_host_registration";
+    // Older sample versions kept these values in plaintext under this name; they are migrated on start.
+    private static final String LEGACY_REGISTRATION_PREFS = "facetagr_host_registration";
+    private static final String SECURE_REGISTRATION_PREFS = "facetagr_host_registration_secure";
+    private static final String API_URL_KEY = "api_url";
     private static final String DEVICE_TOKEN_KEY = "device_token";
     private static final String CLIENT_ID_KEY = "client_id";
     private static final String CLIENT_SECRET_KEY = "client_secret";
@@ -56,6 +59,7 @@ public class MainActivity extends AppCompatActivity {
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private SecureStore secureStore;
 
     private TextView statusView;
     private View statusDot;
@@ -81,6 +85,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        secureStore = new SecureStore(this, SECURE_REGISTRATION_PREFS);
 
         analyzeFaceLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -183,9 +188,13 @@ public class MainActivity extends AppCompatActivity {
         setStatusState(StatusStyle.INFO, getString(R.string.status_starting), true);
         worker.execute(() -> {
             try {
+                secureStore.migrateLegacyPlaintext(
+                    getApplicationContext(), LEGACY_REGISTRATION_PREFS,
+                    DEVICE_TOKEN_KEY, CLIENT_ID_KEY, CLIENT_SECRET_KEY, ACCESS_CODE_KEY, API_URL_KEY
+                );
                 HostDeviceRegistration.Config config = loadRegistrationConfig();
-                String deviceToken = getSharedPreferences(REGISTRATION_PREFS, MODE_PRIVATE)
-                    .getString(DEVICE_TOKEN_KEY, "");
+                String storedToken = secureStore.getString(DEVICE_TOKEN_KEY);
+                String deviceToken = storedToken == null ? "" : storedToken;
                 InitResult result = initializeSdk(deviceToken);
                 if (!result.isSuccess() && "6001".equals(result.getCode()) && config != null && !deviceToken.isBlank()) {
                     mainHandler.post(() -> setStatusState(
@@ -196,10 +205,7 @@ public class MainActivity extends AppCompatActivity {
                     HostDeviceRegistration.Result refreshed = HostDeviceRegistration.refreshDeviceToken(
                         getApplicationContext(), config, deviceToken
                     );
-                    getSharedPreferences(REGISTRATION_PREFS, MODE_PRIVATE)
-                        .edit()
-                        .putString(DEVICE_TOKEN_KEY, refreshed.deviceToken)
-                        .apply();
+                    secureStore.putString(DEVICE_TOKEN_KEY, refreshed.deviceToken);
                     result = initializeSdk(refreshed.deviceToken);
                 }
 
@@ -313,14 +319,11 @@ public class MainActivity extends AppCompatActivity {
                 );
                 HostDeviceRegistration.saveModels(getApplicationContext(), registration.modelDirectory);
                 HostDeviceRegistration.deleteRecursivelyForSample(registration.modelDirectory);
-                getSharedPreferences(REGISTRATION_PREFS, MODE_PRIVATE)
-                    .edit()
-                    .putString(DEVICE_TOKEN_KEY, registration.deviceToken)
-                    .putString(CLIENT_ID_KEY, config.clientId)
-                    .putString(CLIENT_SECRET_KEY, config.clientApiSecret)
-                    .putString(ACCESS_CODE_KEY, config.accessCode)
-                    .putString("api_url", config.apiUrl)
-                    .apply();
+                secureStore.putString(DEVICE_TOKEN_KEY, registration.deviceToken);
+                secureStore.putString(CLIENT_ID_KEY, config.clientId);
+                secureStore.putString(CLIENT_SECRET_KEY, config.clientApiSecret);
+                secureStore.putString(ACCESS_CODE_KEY, config.accessCode);
+                secureStore.putString(API_URL_KEY, config.apiUrl);
                 InitResult result = initializeSdk(registration.deviceToken);
                 mainHandler.post(() -> {
                     setBusyState(false);
@@ -340,13 +343,14 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private HostDeviceRegistration.Config loadRegistrationConfig() {
-        android.content.SharedPreferences prefs = getSharedPreferences(REGISTRATION_PREFS, MODE_PRIVATE);
-        String clientId = prefs.getString(CLIENT_ID_KEY, "");
-        String clientSecret = prefs.getString(CLIENT_SECRET_KEY, "");
-        String accessCode = prefs.getString(ACCESS_CODE_KEY, "");
-        if (clientId.isBlank() || clientSecret.isBlank() || accessCode.isBlank()) return null;
+        String clientId = secureStore.getString(CLIENT_ID_KEY);
+        String clientSecret = secureStore.getString(CLIENT_SECRET_KEY);
+        String accessCode = secureStore.getString(ACCESS_CODE_KEY);
+        String apiUrl = secureStore.getString(API_URL_KEY);
+        if (clientId == null || clientSecret == null || accessCode == null
+            || clientId.isBlank() || clientSecret.isBlank() || accessCode.isBlank()) return null;
         return new HostDeviceRegistration.Config(
-            prefs.getString("api_url", REGISTRATION_API_URL),
+            apiUrl == null ? REGISTRATION_API_URL : apiUrl,
             clientId,
             clientSecret,
             accessCode

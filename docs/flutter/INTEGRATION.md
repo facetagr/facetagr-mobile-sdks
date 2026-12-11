@@ -147,9 +147,14 @@ bundle identifier to the one your license is bound to.
 ### 6.2 Channel methods
 
 `initialize`, `deviceInfo`, `getStoredDeviceToken`, `storeDeviceToken`,
-`getRegistrationConfig`, `storeRegistrationConfig`, `saveModelFiles`, `analyzeFrame`,
+`getRegistrationConfig`, `storeRegistrationConfig`, `signRegistrationRequest`, `saveModelFiles`, `analyzeFrame`,
 `registerFace`, `deleteFace`, `updateEnrollmentLimit`, `updateSettings`,
 `restoreFaceTemplate`, `shutdown`. Call `shutdown` when leaving the camera screen.
+
+The client secret and OTP stay in native secure storage (Android Keystore / iOS Keychain).
+`getRegistrationConfig` returns only `apiUrl`, `clientId` and `hasSavedCredentials`.
+`signRegistrationRequest` computes the request `Hash` natively and returns it with the
+`AccessCode`; pass a blank `clientSecret` / `otp` to use the saved values.
 
 ### 6.3 Status codes
 
@@ -166,6 +171,10 @@ launch it usually means models are not provisioned yet (run **Register Device**)
 - [ ] Device registration succeeds and models are provisioned on first run
 - [ ] `6001` refresh path tested
 - [ ] Client API secret is **not** hard-coded; the sample takes it as input for demo purposes only
+- [ ] The client secret never goes back to Dart: it stays in the Keystore / Keychain and the hash is computed natively
+- [ ] Android: `allowBackup="false"` and `dataExtractionRules`; iOS: Keychain with a `ThisDeviceOnly` accessibility class
+- [ ] The API URL is checked: `https://` only, host in `_allowedApiHosts` (Dart) and the native allowlists; model URLs must be `https://`
+- [ ] Production: prefer your backend calling the registration API, so the client secret never reaches the device
 - [ ] Release builds tested on a physical Android and iOS device
 - [ ] App size reviewed: roughly 16 MB (AAR) / 43 MB (iOS framework) plus downloaded models
 

@@ -34,6 +34,25 @@ internal object HostDeviceRegistration {
 
     data class Result(val deviceToken: String, val modelCount: Int)
 
+    /**
+     * Hosts the registration API may be called on. Credentials (client ID, OTP and
+     * the request hash) are only ever sent to these hosts over HTTPS. Add the host
+     * FaceTagr gave you if it is different.
+     */
+    val ALLOWED_API_HOSTS = setOf("sdk.facetagr.com")
+
+    /** Throws IllegalArgumentException unless the URL is HTTPS and its host is allowed. */
+    fun requireAllowedApiUrl(apiUrl: String) {
+        val url = try {
+            URL(apiUrl.trim())
+        } catch (error: Exception) {
+            throw IllegalArgumentException("API URL is not a valid URL")
+        }
+        require(url.protocol.equals("https", ignoreCase = true)) { "API URL must use https://" }
+        val host = url.host.lowercase(Locale.US)
+        require(host in ALLOWED_API_HOSTS) { "API host $host is not in the allowed list" }
+    }
+
     fun register(context: Context, config: Config): Result {
         val response = postJson(registrationEndpoint(config.apiUrl), buildPayload(context, config, null))
         val data = requireSuccess(response, "Device registration failed")
@@ -118,7 +137,9 @@ internal object HostDeviceRegistration {
     }
 
     private fun downloadFile(source: String, destination: File) {
-        val connection = URL(source).openConnection() as HttpURLConnection
+        val url = URL(source)
+        if (!url.protocol.equals("https", ignoreCase = true)) throw IOException("Model URL must use https://")
+        val connection = url.openConnection() as HttpURLConnection
         connection.connectTimeout = 15_000
         connection.readTimeout = 30_000
         connection.useCaches = false
@@ -185,6 +206,7 @@ internal object HostDeviceRegistration {
 
     /** Accepts either the full `.../initializedeviceregistration` URL or just the base URL and returns the full endpoint. */
     private fun registrationEndpoint(apiUrl: String): String {
+        requireAllowedApiUrl(apiUrl)
         val endpoint = apiUrl.trim().replace(Regex("/+$"), "")
         if (endpoint.isEmpty()) return endpoint
         return when {
@@ -196,6 +218,7 @@ internal object HostDeviceRegistration {
     }
 
     private fun refreshEndpoint(apiUrl: String): String {
+        requireAllowedApiUrl(apiUrl)
         val endpoint = apiUrl.trim().replace(Regex("/+$"), "")
         return when {
             endpoint.lowercase(Locale.US).endsWith("/refreshdevicetoken") -> endpoint

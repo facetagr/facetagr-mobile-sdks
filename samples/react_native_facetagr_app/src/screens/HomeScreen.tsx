@@ -44,12 +44,8 @@ export function HomeScreen(): React.JSX.Element {
       const savedConfig = await FaceTagrModule.getRegistrationConfig();
       const savedApiUrl = savedConfig.apiUrl ?? apiUrl;
       const savedClientId = savedConfig.clientId ?? clientId;
-      const savedClientSecret = savedConfig.clientSecret ?? clientSecret;
-      const savedOtp = savedConfig.otp ?? otp;
       setApiUrl(savedApiUrl);
       setClientId(savedClientId);
-      setClientSecret(savedClientSecret);
-      setOtp(savedOtp);
       const storedToken = await FaceTagrModule.getStoredDeviceToken();
       const result = await FaceTagrModule.initialize({
         licenseToken,
@@ -58,10 +54,11 @@ export function HomeScreen(): React.JSX.Element {
       setSdkReady(result.success);
       setStatusText(describeInitializationResult(result.success, result.message));
       if (!result.success && result.message.includes('6001')) {
-        const savedValues = {apiUrl: savedApiUrl, clientId: savedClientId, clientSecret: savedClientSecret, otp: savedOtp};
-        const savedRegistrationConfig = Object.values(savedValues).every(value => value.trim().length > 0)
-          ? savedValues
-          : null;
+        // Blank secret and OTP: native code uses the values it saved at registration.
+        const savedRegistrationConfig =
+          savedConfig.hasSavedCredentials === true && savedApiUrl.trim().length > 0 && savedClientId.trim().length > 0
+            ? {apiUrl: savedApiUrl, clientId: savedClientId, clientSecret: '', otp: ''}
+            : null;
         await refreshToken(storedToken, savedRegistrationConfig);
       }
     } catch (error) {

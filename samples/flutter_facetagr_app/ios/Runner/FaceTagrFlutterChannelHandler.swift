@@ -1,3 +1,4 @@
+import CryptoKit
 import FaceTagrSDKBridge
 import Flutter
 import UIKit
@@ -15,6 +16,8 @@ final class FaceTagrFlutterChannelHandler {
     self.channelName = channelName
     self.workerQueue = workerQueue
     self.engine = engine
+    // Older sample versions kept these values in plaintext UserDefaults.
+    SampleKeychain.migrateFromUserDefaults(keys: Self.storedKeys)
   }
 
   func register(binaryMessenger: FlutterBinaryMessenger) {
@@ -31,22 +34,21 @@ final class FaceTagrFlutterChannelHandler {
     case "deviceInfo":
       deviceInfo(result: result)
     case "getStoredDeviceToken":
-      result(UserDefaults.standard.string(forKey: Self.deviceTokenKey))
+      result(SampleKeychain.string(forKey: Self.deviceTokenKey))
     case "storeDeviceToken":
       storeDeviceToken(call: call, result: result)
     case "getRegistrationConfig":
-      var config: [String: String] = [:]
-      for (key, defaultsKey) in [
-        ("apiUrl", "facetagr_flutter_api_url"),
-        ("clientId", "facetagr_flutter_client_id"),
-        ("clientSecret", "facetagr_flutter_client_secret"),
-        ("otp", "facetagr_flutter_otp"),
-      ] {
-        if let value = UserDefaults.standard.string(forKey: defaultsKey) {
-          config[key] = value
-        }
-      }
+      // The client secret never crosses the channel: `hasSavedCredentials` says
+      // whether the Keychain holds it, and signRegistrationRequest uses it.
+      var config: [String: Any] = [:]
+      if let value = SampleKeychain.string(forKey: Self.apiURLKey) { config["apiUrl"] = value }
+      if let value = SampleKeychain.string(forKey: Self.clientIDKey) { config["clientId"] = value }
+      config["hasSavedCredentials"] =
+        SampleKeychain.string(forKey: Self.clientSecretKey)?.isEmpty == false &&
+        SampleKeychain.string(forKey: Self.otpKey)?.isEmpty == false
       result(config)
+    case "signRegistrationRequest":
+      signRegistrationRequest(call: call, result: result)
     case "storeRegistrationConfig":
       storeRegistrationConfig(call: call, result: result)
     case "registerFace":
@@ -113,7 +115,10 @@ final class FaceTagrFlutterChannelHandler {
       result(FlutterError(code: "invalid_args", message: "DeviceToken is required", details: nil))
       return
     }
-    UserDefaults.standard.set(token.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Self.deviceTokenKey)
+    guard SampleKeychain.set(token.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Self.deviceTokenKey) else {
+      result(FlutterError(code: "storage_failed", message: "Unable to save DeviceToken to the Keychain", details: nil))
+      return
+    }
     result(true)
   }
 
@@ -130,11 +135,45 @@ final class FaceTagrFlutterChannelHandler {
       result(FlutterError(code: "invalid_args", message: "Registration configuration is incomplete", details: nil))
       return
     }
-    UserDefaults.standard.set(apiUrl, forKey: "facetagr_flutter_api_url")
-    UserDefaults.standard.set(clientId, forKey: "facetagr_flutter_client_id")
-    UserDefaults.standard.set(clientSecret, forKey: "facetagr_flutter_client_secret")
-    UserDefaults.standard.set(otp, forKey: "facetagr_flutter_otp")
+    if let reason = RegistrationAPIPolicy.rejectionReason(for: apiUrl) {
+      result(FlutterError(code: "invalid_args", message: reason, details: nil))
+      return
+    }
+    let saved = [
+      SampleKeychain.set(apiUrl.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Self.apiURLKey),
+      SampleKeychain.set(clientId.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Self.clientIDKey),
+      SampleKeychain.set(clientSecret.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Self.clientSecretKey),
+      SampleKeychain.set(otp.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Self.otpKey),
+    ].allSatisfy { $0 }
+    guard saved else {
+      result(FlutterError(code: "storage_failed", message: "Unable to save registration settings to the Keychain", details: nil))
+      return
+    }
     result(true)
+  }
+
+  /// Computes the registration `Hash` (SHA-512 of clientId + utcDateTime +
+  /// requestId + secret) so Dart never needs the saved secret. A blank
+  /// `clientSecret` / `otp` argument means "use the saved value". Returns the
+  /// hash and the OTP to put in the request as `AccessCode`.
+  private func signRegistrationRequest(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    func value(_ key: String) -> String {
+      (args[key] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    let clientId = value("clientId")
+    let utcDateTime = value("utcDateTime")
+    let requestId = value("requestId")
+    let clientSecret = value("clientSecret").isEmpty ? (SampleKeychain.string(forKey: Self.clientSecretKey) ?? "") : value("clientSecret")
+    let otp = value("otp").isEmpty ? (SampleKeychain.string(forKey: Self.otpKey) ?? "") : value("otp")
+    guard ![clientId, utcDateTime, requestId, clientSecret, otp].contains(where: \.isEmpty) else {
+      result(FlutterError(code: "invalid_args", message: "Client ID, timestamp, request ID, client secret and OTP are required", details: nil))
+      return
+    }
+    let hash = SHA512.hash(data: Data((clientId + utcDateTime + requestId + clientSecret).utf8))
+      .map { String(format: "%02X", $0) }
+      .joined()
+    result(["hash": hash, "accessCode": otp])
   }
 
   private func registerFace(call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -392,5 +431,90 @@ final class FaceTagrFlutterChannelHandler {
   }
 
   private static let deviceTokenKey = "facetagr_flutter_device_token"
+  private static let apiURLKey = "facetagr_flutter_api_url"
+  private static let clientIDKey = "facetagr_flutter_client_id"
+  private static let clientSecretKey = "facetagr_flutter_client_secret"
+  private static let otpKey = "facetagr_flutter_otp"
+  private static let storedKeys = [deviceTokenKey, apiURLKey, clientIDKey, clientSecretKey, otpKey]
 
+}
+
+// MARK: - Sample security helpers
+
+/// Hosts the registration API may be called on. Credentials (client ID, OTP and
+/// the request hash) are only ever sent to these hosts over HTTPS. Add the host
+/// FaceTagr gave you if it is different.
+enum RegistrationAPIPolicy {
+  static let allowedHosts: Set<String> = ["sdk.facetagr.com"]
+
+  /// Returns nil when the URL is allowed, otherwise the reason it is refused.
+  static func rejectionReason(for apiURL: String) -> String? {
+    guard let url = URL(string: apiURL.trimmingCharacters(in: .whitespacesAndNewlines)),
+          let host = url.host?.lowercased() else {
+      return "API URL is not a valid URL"
+    }
+    guard url.scheme?.lowercased() == "https" else { return "API URL must use https://" }
+    guard allowedHosts.contains(host) else { return "API host \(host) is not in the allowed list" }
+    return nil
+  }
+
+  /// Model download URLs must use HTTPS.
+  static func isAllowedModelURL(_ url: URL) -> Bool {
+    url.scheme?.lowercased() == "https"
+  }
+}
+
+/// Stores the client API secret, OTP, DeviceToken and registration settings in
+/// the Keychain with `AfterFirstUnlockThisDeviceOnly`: encrypted at rest, not in
+/// iCloud or encrypted backups, and not moved to a new device. Keychain items
+/// survive app deletion, so call `removeAll` when the user signs out or resets.
+///
+/// Production apps should avoid keeping the client API secret on the device at
+/// all: let your backend call the registration API and hand the app only the
+/// DeviceToken.
+enum SampleKeychain {
+  private static let service = (Bundle.main.bundleIdentifier ?? "com.facetagr.sample") + ".registration"
+
+  private static func baseQuery(_ key: String) -> [String: Any] {
+    [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: service,
+      kSecAttrAccount as String: key,
+    ]
+  }
+
+  static func string(forKey key: String) -> String? {
+    var query = baseQuery(key)
+    query[kSecReturnData as String] = true
+    query[kSecMatchLimit as String] = kSecMatchLimitOne
+    var item: CFTypeRef?
+    guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess, let data = item as? Data else {
+      return nil
+    }
+    return String(data: data, encoding: .utf8)
+  }
+
+  @discardableResult
+  static func set(_ value: String?, forKey key: String) -> Bool {
+    SecItemDelete(baseQuery(key) as CFDictionary)
+    guard let value, !value.isEmpty else { return true }
+    var item = baseQuery(key)
+    item[kSecValueData as String] = Data(value.utf8)
+    item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+    return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+  }
+
+  static func removeAll(keys: [String]) {
+    keys.forEach { SecItemDelete(baseQuery($0) as CFDictionary) }
+  }
+
+  /// Moves plaintext values written to UserDefaults by older sample versions into the Keychain and deletes them.
+  static func migrateFromUserDefaults(keys: [String]) {
+    let defaults = UserDefaults.standard
+    for key in keys {
+      guard let value = defaults.string(forKey: key) else { continue }
+      if string(forKey: key) == nil { set(value, forKey: key) }
+      defaults.removeObject(forKey: key)
+    }
+  }
 }
