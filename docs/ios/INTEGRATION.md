@@ -125,7 +125,11 @@ The SDK makes no network calls, so your app or backend must obtain the signed st
 pass it in unchanged. The sample apps do not fetch one. Contact FaceTagr to find out how
 signed updates are issued for your account and when to apply them.
 
-### Values to pass from device registration (SDK 1.0.2)
+### Values to pass from device registration (SDK 1.0.3)
+
+**Required from 1.0.3:** without `file_token` the SDK cannot save or open the SDK files and returns
+`5012`. When you update an app, any phone that was registered without `file_token` must register
+again.
 
 Your app already calls the registration API. Add these steps:
 
@@ -147,7 +151,7 @@ let token = engine.saveDataToken(jsonData["data_token"] as? String) as String
 Add `devicePublicKey`, `saveModelFilesFromDirectory:fileToken:` and `saveDataToken:` to your
 bridging header, as in the sample.
 
-### Return codes and messages (SDK 1.0.2)
+### Return codes and messages (SDK 1.0.3)
 
 Each result has a code and a message, the same on Android and iOS.
 

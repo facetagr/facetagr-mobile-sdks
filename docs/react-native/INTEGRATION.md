@@ -315,7 +315,11 @@ not matched, `1101` face saved, `1102` face already registered. `5001` is a norm
 generic failure ("Oops something went wrong"); on first launch it usually means models
 have not been provisioned yet (run **Register Device**).
 
-### Values to pass from device registration (SDK 1.0.2)
+### Values to pass from device registration (SDK 1.0.3)
+
+**Required from 1.0.3:** without `file_token` the SDK cannot save or open the SDK files and returns
+`5012`. When you update an app, any phone that was registered without `file_token` must register
+again.
 
 Your app already calls the registration API. Add these steps:
 
@@ -330,7 +334,7 @@ The sample does this natively, so your JavaScript does not change: see
 `HostDeviceRegistration.kt` (Android) and `HostDeviceRegistration.swift` with
 `FaceTagrSDKWrapper` (iOS). Copy those changes into your bridge.
 
-### Return codes and messages (SDK 1.0.2)
+### Return codes and messages (SDK 1.0.3)
 
 Each result has a code and a message, the same on Android and iOS.
 

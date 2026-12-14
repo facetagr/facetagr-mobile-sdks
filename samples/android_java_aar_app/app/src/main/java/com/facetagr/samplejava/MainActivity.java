@@ -100,12 +100,14 @@ public class MainActivity extends AppCompatActivity {
         capturePhotoLauncher =
             registerForActivityResult(new ActivityResultContracts.TakePicture(), captured -> {
                 if (!captured) {
+                    deleteCaptureFile();
                     setStatusState(StatusStyle.ERROR, getString(R.string.camera_capture_cancelled), false);
                     pendingCaptureUri = null;
                     return;
                 }
 
                 Bitmap bitmap = loadCapturedBitmap();
+                deleteCaptureFile(); // The face photo is only needed in memory.
                 if (bitmap == null) {
                     setStatusState(StatusStyle.ERROR, getString(R.string.camera_capture_load_failed), false);
                     pendingCaptureUri = null;
@@ -409,8 +411,18 @@ public class MainActivity extends AppCompatActivity {
         capturePhotoLauncher.launch(photoUri);
     }
 
+    private File captureFile() {
+        File directory = new File(getCacheDir(), "captures");
+        directory.mkdirs();
+        return new File(directory, TEMP_CAPTURE_FILE_NAME);
+    }
+
+    private void deleteCaptureFile() {
+        captureFile().delete();
+    }
+
     private Uri createCaptureUri() {
-        File captureFile = new File(getCacheDir(), TEMP_CAPTURE_FILE_NAME);
+        File captureFile = captureFile();
         try {
             return FileProvider.getUriForFile(
                 this,
