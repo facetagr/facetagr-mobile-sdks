@@ -24,7 +24,7 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   camera_avfoundation: 769d252259fa21e39ada7399c9dc9c0921af8165
-  FaceTagrSDKBridge: 5a172a9ec451cc6e11b69bd45e25c192d0917f88
+  FaceTagrSDKBridge: 2ce6aa50ef5d29b37169af74a97e53aab51ec8cd
   Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
   image_picker_ios: 4f2f91b01abdb52842a8e277617df877e40f905b
 

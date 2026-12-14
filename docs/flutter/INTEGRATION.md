@@ -130,8 +130,11 @@ bundle identifier to the one your license is bound to.
    `ios/` folder.
 2. **Add the bridge pod files.** Copy `FaceTagrSDKWrapper.h`, `FaceTagrSDKWrapper.m` and
    `FaceTagrSDKBridge.podspec` into `ios/`. In the podspec set `vendored_frameworks`
-   to your XCFramework location, and in `pod_target_xcconfig` fix the
-   `FRAMEWORK_SEARCH_PATHS` entries to the same location.
+   to your XCFramework location, and fix both `FRAMEWORK_SEARCH_PATHS` entries (one for
+   device, one for simulator) to match.
+   Then, in Xcode, add the XCFramework to the **Runner** target under *Frameworks, Libraries,
+   and Embedded Content* and choose **Embed & Sign**. Without this the app builds but stops
+   at start, because the SDK is not inside the app.
 3. **Podfile** (inside `target 'Runner'`):
 
    ```ruby

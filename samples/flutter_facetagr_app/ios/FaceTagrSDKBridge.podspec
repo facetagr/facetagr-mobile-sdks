@@ -13,8 +13,10 @@ Pod::Spec.new do |s|
   s.vendored_frameworks = '../../../distribution/ios/FaceTagrSDK.xcframework'
   s.frameworks = 'UIKit', 'AVFoundation', 'CoreMedia', 'CoreVideo', 'Accelerate', 'CoreML', 'Metal'
   s.libraries = 'c++', 'sqlite3'
+  # One search path per SDK, so a device build never picks the simulator slice.
   s.pod_target_xcconfig = {
-    'FRAMEWORK_SEARCH_PATHS' => '$(inherited) "${PODS_ROOT}/../../../../distribution/ios/FaceTagrSDK.xcframework/ios-arm64_x86_64-simulator" "${PODS_ROOT}/../../../../distribution/ios/FaceTagrSDK.xcframework/ios-arm64"',
+    'FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]' => '$(inherited) "${PODS_ROOT}/../../../../distribution/ios/FaceTagrSDK.xcframework/ios-arm64"',
+    'FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]' => '$(inherited) "${PODS_ROOT}/../../../../distribution/ios/FaceTagrSDK.xcframework/ios-arm64_x86_64-simulator"',
     'OTHER_LDFLAGS' => '$(inherited) -framework FaceTagrSDK'
   }
 end
