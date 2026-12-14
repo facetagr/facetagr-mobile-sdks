@@ -75,3 +75,7 @@ Implement the startup sequence from `INTEGRATION.md` section 6.1: stored token â
 ## 9. Final report to the user
 
 List files added or changed, the build results, what was not tested (runtime), and what the user must still supply (license tokens, API credentials, signing team).
+
+Return codes and messages: see "Return codes and messages" in `INTEGRATION.md`. Check codes, not message text.
+
+Device registration: follow "Values to pass from device registration" in `INTEGRATION.md` (send `DevicePublicKey`, pass `file_token` and `data_token` to the SDK).

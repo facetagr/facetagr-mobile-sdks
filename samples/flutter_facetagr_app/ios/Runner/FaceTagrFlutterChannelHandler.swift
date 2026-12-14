@@ -53,6 +53,8 @@ final class FaceTagrFlutterChannelHandler {
       storeRegistrationConfig(call: call, result: result)
     case "registerFace":
       registerFace(call: call, result: result)
+    case "registerFaceAndExportTemplate":
+      registerFaceAndExportTemplate(call: call, result: result)
     case "deleteFace":
       deleteFace(call: call, result: result)
     case "updateEnrollmentLimit":
@@ -63,6 +65,18 @@ final class FaceTagrFlutterChannelHandler {
       restoreFaceTemplate(call: call, result: result)
     case "saveModelFiles":
       saveModelFiles(call: call, result: result)
+    case "getDevicePublicKey":
+      workerQueue.async { [weak self] in
+        let key = self?.engine.devicePublicKey()
+        DispatchQueue.main.async { result(key) }
+      }
+    case "saveDataToken":
+      let dataToken = (call.arguments as? [String: Any])?["dataToken"] as? String
+      workerQueue.async { [weak self] in
+        guard let self else { return }
+        let output = self.engine.saveDataToken(dataToken)
+        DispatchQueue.main.async { result(["success": output.hasPrefix("1001|"), "message": output]) }
+      }
     case "shutdown":
       workerQueue.async { [weak self] in
         self?.engine.shutdownEngine()
@@ -204,6 +218,38 @@ final class FaceTagrFlutterChannelHandler {
     }
   }
 
+  private func registerFaceAndExportTemplate(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    let externalId = (args["externalId"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    let externalName = (args["externalName"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let imageBytes = args["imageBytes"] as? FlutterStandardTypedData, !externalId.isEmpty, !externalName.isEmpty else {
+      result(FlutterError(code: "invalid_args", message: "Image bytes and identity values are required", details: nil))
+      return
+    }
+
+    workerQueue.async { [weak self] in
+      guard let self else { return }
+      let output = self.engine.registerFaceAndExportTemplate(
+        fromImageData: imageBytes.data,
+        externalId: externalId,
+        externalName: externalName
+      )
+      // Success is "1101|message|externalId|base64Template", failure "code|message".
+      // The template is the last part; it is never put into "message".
+      let parts = output.components(separatedBy: "|")
+      let success = parts.first == "1101" && parts.count >= 4
+      DispatchQueue.main.async {
+        result([
+          "success": success,
+          "statusCode": Int(parts.first ?? "") ?? 5001,
+          "message": parts.count > 1 ? parts[1] : output,
+          "externalId": success ? externalId : "",
+          "encryptedTemplate": success ? parts[parts.count - 1] : "",
+        ])
+      }
+    }
+  }
+
   private func updateEnrollmentLimit(call: FlutterMethodCall, result: @escaping FlutterResult) {
     guard let args = call.arguments as? [String: Any],
           let signedUpdate = args["signedUpdate"] as? String,
@@ -247,7 +293,7 @@ final class FaceTagrFlutterChannelHandler {
     }
     workerQueue.async { [weak self] in
       guard let self else { return }
-      let output = self.engine.saveModelFiles(fromDirectory: path)
+      let output = self.engine.saveModelFiles(fromDirectory: path, fileToken: args["fileToken"] as? String)
       DispatchQueue.main.async { result(["success": output.hasPrefix("1001|"), "message": output]) }
     }
   }

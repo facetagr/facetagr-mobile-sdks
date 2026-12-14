@@ -166,6 +166,44 @@ final class FaceTagrReactNativeModule: NSObject {
   }
 
   @objc
+  func registerFaceAndExportTemplate(
+    _ args: NSDictionary,
+    resolve: @escaping RCTPromiseResolveBlock,
+    reject: @escaping RCTPromiseRejectBlock
+  ) {
+    let externalId = (args["externalId"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    let externalName = (args["externalName"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let imageUri = args["imageUri"] as? String, !externalId.isEmpty, !externalName.isEmpty else {
+      reject("invalid_args", "Image URI and identity values are required", nil)
+      return
+    }
+
+    workerQueue.async { [weak self] in
+      guard let self else { return }
+      guard let imageData = self.readImageData(from: imageUri) else {
+        resolve(["success": false, "message": "Unable to decode image"])
+        return
+      }
+      let output = self.engine.registerFaceAndExportTemplate(
+        fromImageData: imageData,
+        externalId: externalId,
+        externalName: externalName
+      )
+      // Success is "1101|message|externalId|base64Template", failure "code|message".
+      // The template is the last part; it is never put into "message".
+      let parts = output.components(separatedBy: "|")
+      let success = parts.first == "1101" && parts.count >= 4
+      resolve([
+        "success": success,
+        "statusCode": Int(parts.first ?? "") ?? 5001,
+        "message": parts.count > 1 ? parts[1] : output,
+        "externalId": success ? externalId : "",
+        "encryptedTemplate": success ? parts[parts.count - 1] : "",
+      ])
+    }
+  }
+
+  @objc
   func deleteFace(
     _ externalId: String,
     resolve: @escaping RCTPromiseResolveBlock,

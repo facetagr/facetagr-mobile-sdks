@@ -135,7 +135,7 @@ final class FaceTagrController: ObservableObject {
         isHostProvisioningInProgress = true
         isWarmUpFailed = false
         output = "Registering device and downloading model files in the host app..."
-        HostDeviceRegistration.register(configuration: configuration) { [weak self] result in
+        HostDeviceRegistration.register(configuration: configuration, devicePublicKey: engine.devicePublicKey()) { [weak self] result in
             DispatchQueue.main.async {
                 guard let self else { return }
                 defer { self.isHostProvisioningInProgress = false }
@@ -149,12 +149,20 @@ final class FaceTagrController: ObservableObject {
                         self.output = "Device registration did not return model files"
                         return
                     }
-                    let saveResult = self.engine.saveModelFiles(fromDirectory: modelDirectory.path) as String
+                    let saveResult = self.engine.saveModelFiles(fromDirectory: modelDirectory.path, fileToken: registration.fileToken) as String
                     try? FileManager.default.removeItem(at: modelDirectory)
                     guard saveResult.hasPrefix("1001|") else {
                         self.isWarmUpFailed = true
                         self.output = saveResult
                         return
+                    }
+                    if let dataToken = registration.dataToken, !dataToken.isEmpty {
+                        let tokenResult = self.engine.saveDataToken(dataToken) as String
+                        guard tokenResult.hasPrefix("1001|") else {
+                            self.isWarmUpFailed = true
+                            self.output = tokenResult
+                            return
+                        }
                     }
                     self.deviceToken = registration.deviceToken
                     SampleKeychain.set(registration.deviceToken, forKey: Self.deviceTokenKey)

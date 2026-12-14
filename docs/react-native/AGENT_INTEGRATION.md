@@ -156,3 +156,7 @@ You cannot run the license-dependent steps without valid tokens and API credenti
 ## 9. Final report to the user
 
 List: files added and changed, dependencies installed, what you built successfully, what remains for the user (license tokens, API credentials, device runtime test, any ID mismatch you stopped on). Do not include secrets in the report.
+
+Return codes and messages: see "Return codes and messages" in `INTEGRATION.md`. Check codes, not message text.
+
+Device registration: follow "Values to pass from device registration" in `INTEGRATION.md` (send `DevicePublicKey`, pass `file_token` and `data_token` to the SDK).

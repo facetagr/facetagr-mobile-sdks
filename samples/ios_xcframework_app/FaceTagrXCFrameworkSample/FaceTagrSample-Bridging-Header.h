@@ -9,6 +9,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSString *)initializeEngineWithLicense:(NSString *)encryptedLicense
                              refreshToken:(NSString * _Nullable)refreshToken;
 - (NSString *)saveModelFilesFromDirectory:(NSString *)sourceDirectoryPath;
+- (NSString * _Nullable)devicePublicKey;
+- (NSString *)saveModelFilesFromDirectory:(NSString *)sourceDirectoryPath
+                                fileToken:(NSString * _Nullable)fileToken;
+- (NSString *)saveDataToken:(NSString * _Nullable)dataToken;
 - (NSString *)initializeEngineWithLicense:(NSString *)encryptedLicense
                             applicationId:(NSString *)applicationId
                                  platform:(NSString *)platform;

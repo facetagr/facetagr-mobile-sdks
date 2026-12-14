@@ -20,6 +20,9 @@ struct HostDeviceRegistrationResult {
     let deviceToken: String
     let modelDirectory: URL?
     let modelFilesSaved: Int
+    /// `file_token` and `data_token` from the registration response. Pass them to the SDK.
+    var fileToken: String? = nil
+    var dataToken: String? = nil
 }
 
 enum HostDeviceRegistrationError: LocalizedError {
@@ -45,9 +48,10 @@ enum HostDeviceRegistration {
 
     static func register(
         configuration: HostDeviceRegistrationConfiguration,
+        devicePublicKey: String?,
         completion: @escaping (Result<HostDeviceRegistrationResult, Error>) -> Void
     ) {
-        postRegistration(configuration: configuration, deviceToken: nil, completion: completion)
+        postRegistration(configuration: configuration, deviceToken: nil, devicePublicKey: devicePublicKey, completion: completion)
     }
 
     static func refreshDeviceToken(
@@ -69,10 +73,11 @@ enum HostDeviceRegistration {
     private static func postRegistration(
         configuration: HostDeviceRegistrationConfiguration,
         deviceToken: String?,
+        devicePublicKey: String? = nil,
         completion: @escaping (Result<HostDeviceRegistrationResult, Error>) -> Void
     ) {
         do {
-            let request = try makeRequest(configuration: configuration, deviceToken: deviceToken)
+            let request = try makeRequest(configuration: configuration, deviceToken: deviceToken, devicePublicKey: devicePublicKey)
             let requestedDeviceToken = deviceToken
             URLSession.shared.dataTask(with: request) { data, response, error in
                 if let error {
@@ -113,7 +118,9 @@ enum HostDeviceRegistration {
                             completion(.success(HostDeviceRegistrationResult(
                                 deviceToken: deviceToken,
                                 modelDirectory: directory,
-                                modelFilesSaved: entries.count
+                                modelFilesSaved: entries.count,
+                                fileToken: stringValue(jsonData["file_token"]),
+                                dataToken: stringValue(jsonData["data_token"])
                             )))
                         case .failure(let error):
                             completion(.failure(error))
@@ -130,7 +137,8 @@ enum HostDeviceRegistration {
 
     private static func makeRequest(
         configuration: HostDeviceRegistrationConfiguration,
-        deviceToken: String?
+        deviceToken: String?,
+        devicePublicKey: String?
     ) throws -> URLRequest {
         let configuredEndpoint = configuration.apiURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         let endpoint: String
@@ -189,6 +197,9 @@ enum HostDeviceRegistration {
         ]
         if let deviceToken, !deviceToken.isEmpty {
             payload["DeviceToken"] = deviceToken
+        }
+        if let devicePublicKey, !devicePublicKey.isEmpty {
+            payload["DevicePublicKey"] = devicePublicKey
         }
         let data = try JSONSerialization.data(withJSONObject: payload)
         var request = URLRequest(url: url)

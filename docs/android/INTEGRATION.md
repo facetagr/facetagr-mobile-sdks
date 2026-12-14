@@ -15,6 +15,33 @@ agent, give it [`AGENT_INTEGRATION.md`](AGENT_INTEGRATION.md) instead.
 - Host provisioning code to copy: `HostDeviceRegistration.java` (registration, model
   download, token refresh). Sample screens: `MainActivity.java`, `CameraAnalyzeActivity.java`.
 
+### Flow chart
+
+Purple steps are done by your app and use the network. Green steps run in the SDK on the device.
+
+```mermaid
+flowchart TD
+    A["Get license and credentials"] --> B{"DeviceToken saved?"}
+    B -- No --> C["Register device<br/>API returns DeviceToken"]
+    C --> D["Download SDK files<br/>From the returned URLs"]
+    D --> E["Save SDK files<br/>SDK stores them"]
+    E --> F["Initialize SDK<br/>License and DeviceToken"]
+    B -- Yes --> F
+    F -- Code 6001 --> G["Refresh token"]
+    G --> F
+    F --> H["SDK ready<br/>Runs fully on device"]
+    H --> I["Face to template<br/>Register or export"]
+    H --> J["Analyze frame<br/>Liveness and match"]
+    H --> K["Delete face<br/>By external ID"]
+    H --> L["Restore face<br/>From a template"]
+    J --> M["Shutdown when done"]
+
+    classDef app fill:#EEEDFE,stroke:#534AB7,color:#26215C
+    classDef sdk fill:#E1F5EE,stroke:#0F6E56,color:#04342C
+    class C,D,G app
+    class E,F,H,I,J,K,L sdk
+```
+
 ## 2. Requirements
 
 | | Minimum |
@@ -70,10 +97,103 @@ mismatch, `4004` license expired, `4006` platform mismatch, `6001` refresh token
 `2001` matched, `2002` not matched, `1101` face saved, `1102` face already registered,
 `5001` generic failure (usually models not provisioned yet).
 
+### Face template export and restore
+
+Normal registration does not return the face template. To get it, use the export call,
+which registers the face and also returns an encrypted template. The restore call loads an
+exported template back into the SDK.
+
+```java
+TemplateExportResult export =
+    FaceTagrClient.shared.registerFaceAndExportTemplate(externalId, externalName, bitmap);
+// export.getSuccess(), export.getExternalId(), export.getEncryptedTemplate()
+
+OperationResult restored = FaceTagrClient.shared.restoreFaceTemplate(encryptedTemplate);
+```
+
+If your app keeps an exported template, treat it as biometric data even though it is
+encrypted: send it only over HTTPS, never log it, and delete it when the person's
+registration is deleted.
+
+### Enrollment limit
+
+The number of faces a device can register is changed with a **signed update**:
+
+```java
+OperationResult result = FaceTagrClient.shared.updateEnrollmentLimit(signedUpdate);
+```
+
+The SDK makes no network calls, so your app or backend must obtain the signed string and
+pass it in unchanged. The sample apps do not fetch one. Contact FaceTagr to find out how
+signed updates are issued for your account and when to apply them.
+
 ## 6. Using it from Kotlin
 
 The API is the same (`FaceTagrClient.shared.startOffline(...)` etc.). Kotlin apps need no
 extra setup beyond section 4. Port `HostDeviceRegistration.java` or call it from Kotlin as is.
+
+### Values to pass from device registration (SDK 1.0.2)
+
+Your app already calls the registration API. Add these steps:
+
+1. Put the SDK's device public key in the request as `DevicePublicKey`.
+2. From `JsonData` in the response, pass `file_token` to the SDK when you save the SDK files.
+3. Pass `data_token` to the SDK. Face template export and restore need it.
+
+Treat both values as opaque: pass them on unchanged, and do not log them. They only work on the
+phone that sent the public key, so register each phone separately.
+
+```kotlin
+payload.put("DevicePublicKey", FaceTagrClient.shared.getDevicePublicKey())
+
+// after downloading the SDK files
+FaceTagrClient.shared.saveModelFiles(context, directory, jsonData.optString("file_token"))
+FaceTagrClient.shared.saveDataToken(context, jsonData.optString("data_token"))
+```
+
+### Return codes and messages (SDK 1.0.2)
+
+Each result has a code and a message, the same on Android and iOS.
+
+| Code | Message |
+|---|---|
+| `1001` | License valid / SDK files saved successfully / Settings updated successfully / Enrollment limit updated successfully |
+| `1101` | Save success |
+| `1102` | Face already registered, followed by the existing ID |
+| `1110` | Delete success |
+| `2110` | Invalid ID |
+| `2111` | Record not found |
+| `2112`, `2114` | Oops something went wrong |
+| `2113` | No face detected |
+| `2115` | Image conversion failed |
+| `2116` | Invalid name |
+| `2117` | Registration limit exceeded |
+| `4002` | Data validation failed / Invalid refresh token / Refresh token date is missing / Invalid settings / enrollment limit errors |
+| `4003` | Application ID mismatch |
+| `4004` | License expired |
+| `4005` | License not active yet |
+| `4006` | Platform mismatch |
+| `4007` | Mode not allowed |
+| `4008`, `5012`, `5013`, `5014` | Invalid settings, Register the device again |
+| `5001` | SDK not initialized / SDK files folder not found / No valid SDK files found / Unable to save SDK files / Unable to open secure storage / Oops something went wrong |
+| `5006` | Device is not set up. Register the device and initialize the SDK |
+| `5011` | License verification failed |
+| `6001` | Refresh token is expired |
+
+Face analysis returns numbers only: liveness `1000` waiting for more frames, `1001` passed, `1002`
+failed; match `2001` matched, `2002` not matched, `2004` not run.
+
+Registering or deleting a face before the SDK is started returns `5001|SDK not initialized`
+instead of throwing an error, and face detection returns an empty list. Start the SDK first.
+Check the code in your app, not the message text.
+
+### Check a license without starting the SDK
+
+```kotlin
+val result = FaceTagrClient.shared.checkLicense(context, licenseToken)   // result.code, result.message
+```
+
+Java: `FaceTagrClient.shared.checkLicense(context, licenseToken)`.
 
 ## 7. Checklist before shipping
 

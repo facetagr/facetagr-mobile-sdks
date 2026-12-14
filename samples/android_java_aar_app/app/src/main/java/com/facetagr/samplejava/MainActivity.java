@@ -317,7 +317,7 @@ public class MainActivity extends AppCompatActivity {
                 HostDeviceRegistration.Result registration = HostDeviceRegistration.register(
                     getApplicationContext(), config
                 );
-                HostDeviceRegistration.saveModels(getApplicationContext(), registration.modelDirectory);
+                HostDeviceRegistration.saveModels(getApplicationContext(), registration);
                 HostDeviceRegistration.deleteRecursivelyForSample(registration.modelDirectory);
                 secureStore.putString(DEVICE_TOKEN_KEY, registration.deviceToken);
                 secureStore.putString(CLIENT_ID_KEY, config.clientId);

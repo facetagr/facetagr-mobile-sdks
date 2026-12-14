@@ -9,6 +9,7 @@ import androidx.annotation.NonNull;
 
 import com.facetagr.sdk.engine.FaceTagrClient;
 import com.facetagr.sdk.engine.ModelSaveResult;
+import com.facetagr.sdk.engine.OperationResult;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -70,6 +71,9 @@ final class HostDeviceRegistration {
         final String deviceToken;
         final File modelDirectory;
         final int modelFilesDownloaded;
+        /** `file_token` and `data_token` from the registration response. Pass them to the SDK. */
+        String fileToken = "";
+        String dataToken = "";
 
         Result(String deviceToken, File modelDirectory, int modelFilesDownloaded) {
             this.deviceToken = deviceToken;
@@ -88,7 +92,10 @@ final class HostDeviceRegistration {
             throw new IllegalStateException("Registration response did not include model URLs");
         }
         File modelDirectory = downloadModels(context, models);
-        return new Result(deviceToken, modelDirectory, models.size());
+        Result result = new Result(deviceToken, modelDirectory, models.size());
+        result.fileToken = jsonData.optString("file_token").trim();
+        result.dataToken = jsonData.optString("data_token").trim();
+        return result;
     }
 
     static Result refreshDeviceToken(
@@ -105,10 +112,17 @@ final class HostDeviceRegistration {
         return new Result(parseDeviceToken(parseJsonData(body)), null, 0);
     }
 
-    static String saveModels(@NonNull Context context, @NonNull File modelDirectory) throws Exception {
-        ModelSaveResult result = FaceTagrClient.shared.saveModelFiles(context, modelDirectory);
+    static String saveModels(@NonNull Context context, @NonNull Result registration) throws Exception {
+        ModelSaveResult result = FaceTagrClient.shared.saveModelFiles(
+            context, registration.modelDirectory, registration.fileToken);
         if (!result.isSuccess()) {
             throw new IllegalStateException(result.getCode() + "|" + result.getMessage());
+        }
+        if (!registration.dataToken.isEmpty()) {
+            OperationResult saved = FaceTagrClient.shared.saveDataToken(context, registration.dataToken);
+            if (!saved.getSuccess()) {
+                throw new IllegalStateException(saved.getStatusCode() + "|" + saved.getMessage());
+            }
         }
         return result.getCode() + "|" + result.getMessage();
     }
@@ -249,6 +263,7 @@ final class HostDeviceRegistration {
         payload.put("DeviceUUID", Settings.Secure.getString(context.getContentResolver(), Settings.Secure.ANDROID_ID));
         payload.put("DeviceName", deviceName);
         payload.put("DeviceType", "Android");
+        payload.put("DevicePublicKey", FaceTagrClient.shared.getDevicePublicKey());
         payload.put("DeviceModel", Build.MODEL.replace(' ', '_'));
         payload.put("Email", "");
         payload.put("Phone", "");

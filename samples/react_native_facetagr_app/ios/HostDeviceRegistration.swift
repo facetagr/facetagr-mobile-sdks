@@ -16,7 +16,7 @@ final class HostDeviceRegistration {
   }
 
   static func register(config: Config, engine: FaceTagrSDKWrapper) throws -> Result {
-    let data = try requireSuccess(post(config: config, endpoint: registrationEndpoint(config.apiURL)))
+    let data = try requireSuccess(post(config: config, endpoint: registrationEndpoint(config.apiURL), devicePublicKey: engine.devicePublicKey()))
     let token = try parseDeviceToken(data)
     let models = try parseModels(data)
     guard !models.isEmpty else { throw RegistrationError.message("Registration response did not include model URLs") }
@@ -29,8 +29,12 @@ final class HostDeviceRegistration {
       try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
       try Data(contentsOf: try validatedURL(model.url)).write(to: destination, options: .atomic)
     }
-    let saveResult = engine.saveModelFiles(fromDirectory: root.path)
+    let saveResult = engine.saveModelFiles(fromDirectory: root.path, fileToken: data["file_token"] as? String)
     guard saveResult.hasPrefix("1001|") else { throw RegistrationError.message(saveResult) }
+    if let dataToken = data["data_token"] as? String, !dataToken.isEmpty {
+      let tokenResult = engine.saveDataToken(dataToken)
+      guard tokenResult.hasPrefix("1001|") else { throw RegistrationError.message(tokenResult) }
+    }
     return Result(deviceToken: token, modelCount: models.count)
   }
 
@@ -55,7 +59,7 @@ final class HostDeviceRegistration {
     }
   }
 
-  private static func post(config: Config, endpoint: String, deviceToken: String? = nil) throws -> (Int, [String: Any]) {
+  private static func post(config: Config, endpoint: String, deviceToken: String? = nil, devicePublicKey: String? = nil) throws -> (Int, [String: Any]) {
     let trimmedURL = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmedURL.isEmpty, !config.clientID.isEmpty, !config.clientSecret.isEmpty, !config.otp.isEmpty else {
       throw RegistrationError.message("Registration configuration is incomplete")
@@ -84,6 +88,7 @@ final class HostDeviceRegistration {
       "Appversion": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0",
     ]
     if let deviceToken { payload["DeviceToken"] = deviceToken }
+    if let devicePublicKey { payload["DevicePublicKey"] = devicePublicKey }
     var request = URLRequest(url: url)
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")

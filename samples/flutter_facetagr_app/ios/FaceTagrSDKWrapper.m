@@ -16,6 +16,10 @@
 - (NSString *)restoreFaceTemplate:(NSString *)encryptedTemplate;
 - (NSString *)registerFaceAndExportTemplateFromImageData:(NSData *)imageData externalId:(NSString *)externalId externalName:(NSString *)externalName;
 - (NSString *)saveModelFilesFromDirectory:(NSString *)sourceDirectoryPath;
+- (NSString * _Nullable)devicePublicKey;
+- (NSString *)saveModelFilesFromDirectory:(NSString *)sourceDirectoryPath
+                                fileToken:(NSString * _Nullable)fileToken;
+- (NSString *)saveDataToken:(NSString * _Nullable)dataToken;
 - (void)shutdownEngine;
 
 @end
@@ -71,6 +75,11 @@
   return [self.engine registerFaceAndExportTemplateFromImageData:imageData externalId:externalId externalName:externalName];
 }
 - (NSString *)saveModelFilesFromDirectory:(NSString *)sourceDirectoryPath { return [self.engine saveModelFilesFromDirectory:sourceDirectoryPath]; }
+- (NSString *)devicePublicKey { return [self.engine devicePublicKey]; }
+- (NSString *)saveModelFilesFromDirectory:(NSString *)sourceDirectoryPath fileToken:(NSString *)fileToken {
+  return [self.engine saveModelFilesFromDirectory:sourceDirectoryPath fileToken:fileToken];
+}
+- (NSString *)saveDataToken:(NSString *)dataToken { return [self.engine saveDataToken:dataToken]; }
 
 - (void)shutdownEngine {
   [self.engine shutdownEngine];

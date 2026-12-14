@@ -53,3 +53,7 @@ Copy the AAR to `app/libs/`; add the dependencies listed in `INTEGRATION.md` sec
 ## 8. Final report
 
 List files changed, build result, what was not tested (runtime), and what the user must supply (license token, API credentials).
+
+Return codes and messages: see "Return codes and messages" in `INTEGRATION.md`. Check codes, not message text.
+
+Device registration: follow "Values to pass from device registration" in `INTEGRATION.md` (send `DevicePublicKey`, pass `file_token` and `data_token` to the SDK).

@@ -61,8 +61,13 @@ internal object HostDeviceRegistration {
         if (models.isEmpty()) error("Registration response did not include model URLs")
         val root = downloadModels(context, models)
         try {
-            val saved = FaceTagrClient.shared.saveModelFiles(context, root)
+            val saved = FaceTagrClient.shared.saveModelFiles(context, root, data.optString("file_token"))
             check(saved.isSuccess) { "${saved.code}|${saved.message}" }
+            val dataToken = data.optString("data_token").trim()
+            if (dataToken.isNotEmpty()) {
+                val tokenSaved = FaceTagrClient.shared.saveDataToken(context, dataToken)
+                check(tokenSaved.success) { "${tokenSaved.statusCode}|${tokenSaved.message}" }
+            }
         } finally {
             root.deleteRecursively()
         }
@@ -171,6 +176,7 @@ internal object HostDeviceRegistration {
             put("DeviceUUID", deviceUuid)
             put("DeviceName", deviceName)
             put("DeviceType", "Android")
+            put("DevicePublicKey", FaceTagrClient.shared.getDevicePublicKey())
             put("DeviceModel", Build.MODEL.orEmpty().ifBlank { "Android" }.replace(' ', '_'))
             put("Email", "")
             put("Phone", "")

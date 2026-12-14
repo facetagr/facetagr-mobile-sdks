@@ -312,12 +312,27 @@ class _FaceTagrHomePageState extends State<FaceTagrHomePage> {
       }
       final saveResult = await _channel.invokeMapMethod<String, Object?>(
         'saveModelFiles',
-        <String, Object?>{'sourceDirectoryPath': downloadRoot.path},
+        <String, Object?>{
+          'sourceDirectoryPath': downloadRoot.path,
+          'fileToken': data['file_token']?.toString(),
+        },
       );
       if ((saveResult?['success'] as bool?) != true) {
         throw StateError(
           (saveResult?['message'] as String?) ?? 'Model save failed.',
         );
+      }
+      final dataToken = data['data_token']?.toString() ?? '';
+      if (dataToken.isNotEmpty) {
+        final tokenResult = await _channel.invokeMapMethod<String, Object?>(
+          'saveDataToken',
+          <String, Object?>{'dataToken': dataToken},
+        );
+        if ((tokenResult?['success'] as bool?) != true) {
+          throw StateError(
+            (tokenResult?['message'] as String?) ?? 'Data save failed.',
+          );
+        }
       }
     } finally {
       await downloadRoot.delete(recursive: true);
@@ -353,7 +368,11 @@ class _FaceTagrHomePageState extends State<FaceTagrHomePage> {
     if (hash == null || hash.isEmpty || accessCode == null || accessCode.isEmpty) {
       throw StateError('Unable to sign the registration request.');
     }
+    final devicePublicKey = await _channel.invokeMethod<String>(
+      'getDevicePublicKey',
+    );
     final payload = <String, Object?>{
+      if (devicePublicKey != null) 'DevicePublicKey': devicePublicKey,
       'ClientID': clientId,
       'DeviceUUID': deviceInfo['deviceUuid'] ?? '',
       'DeviceName': deviceInfo['deviceName'] ?? 'Flutter',

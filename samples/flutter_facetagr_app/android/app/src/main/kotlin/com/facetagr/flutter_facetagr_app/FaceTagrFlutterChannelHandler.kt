@@ -64,6 +64,8 @@ class FaceTagrFlutterChannelHandler(
             "restoreFaceTemplate" -> restoreFaceTemplate(call, result)
             "registerFaceAndExportTemplate" -> registerFaceAndExportTemplate(call, result)
             "saveModelFiles" -> saveModelFiles(call, result)
+            "getDevicePublicKey" -> getDevicePublicKey(result)
+            "saveDataToken" -> saveDataToken(call, result)
             "shutdown" -> shutdown(result)
             "analyzeFrame" -> analyzeFrame(call, result)
             else -> result.notImplemented()
@@ -353,9 +355,26 @@ class FaceTagrFlutterChannelHandler(
         if (path.isNullOrBlank()) { result.error("invalid_args", "Source directory path is required", null); return }
         worker.execute {
             try {
-                val saved = FaceTagrClient.shared.saveModelFiles(appContext, File(path))
+                val saved = FaceTagrClient.shared.saveModelFiles(appContext, File(path), call.argument<String>("fileToken"))
                 respond(result, mapOf("success" to saved.isSuccess, "statusCode" to saved.code.toIntOrNull(), "message" to saved.message, "modelRootPath" to saved.modelRootPath))
             } catch (error: Exception) { fail(result, "model_save_failed", error) }
+        }
+    }
+
+    private fun getDevicePublicKey(result: MethodChannel.Result) {
+        worker.execute {
+            try { respond(result, FaceTagrClient.shared.getDevicePublicKey()) }
+            catch (error: Exception) { fail(result, "public_key_failed", error) }
+        }
+    }
+
+    private fun saveDataToken(call: MethodCall, result: MethodChannel.Result) {
+        val dataToken = call.argument<String>("dataToken")
+        worker.execute {
+            try {
+                val saved = FaceTagrClient.shared.saveDataToken(appContext, dataToken)
+                respond(result, mapOf("success" to saved.success, "statusCode" to saved.statusCode, "message" to saved.message))
+            } catch (error: Exception) { fail(result, "data_save_failed", error) }
         }
     }
 

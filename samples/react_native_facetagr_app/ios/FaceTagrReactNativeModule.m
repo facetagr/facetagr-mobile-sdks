@@ -34,6 +34,7 @@ RCT_EXTERN_METHOD(
 )
 
 RCT_EXTERN_METHOD(updateSettings:(NSDictionary *)settings resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject)
+RCT_EXTERN_METHOD(registerFaceAndExportTemplate:(NSDictionary *)args resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject)
 RCT_EXTERN_METHOD(restoreFaceTemplate:(NSString *)encryptedTemplate resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject)
 RCT_EXTERN_METHOD(saveModelFiles:(NSString *)sourceDirectoryPath resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject)
 

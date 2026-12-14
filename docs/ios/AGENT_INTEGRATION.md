@@ -52,3 +52,7 @@ Swift vs Objective-C, existing bridging header, deployment target (must be ≥ 1
 ## 7. Final report
 
 List files changed, build result, what was not tested (runtime), and what the user must supply (license token, API credentials, signing team).
+
+Return codes and messages: see "Return codes and messages" in `INTEGRATION.md`. Check codes, not message text.
+
+Device registration: follow "Values to pass from device registration" in `INTEGRATION.md` (send `DevicePublicKey`, pass `file_token` and `data_token` to the SDK).
