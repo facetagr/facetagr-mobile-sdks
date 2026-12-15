@@ -223,7 +223,14 @@ platform mismatch, `6001` refresh token expired, `2001` matched, `2002` not matc
 `1101` face saved, `1102` face already registered. `5001` is a generic failure; on first
 launch it usually means models are not provisioned yet (run **Register Device**).
 
-### Values to pass from device registration (SDK 1.0.3)
+### Values to pass from device registration (SDK 1.0.4)
+
+**Upgrading to 1.0.4:** you need a **new license token** (licenses made for 1.0.3 or earlier are
+rejected), and every phone must **register again** to get a new `DeviceToken`.
+
+**Required from 1.0.4:** pass the `DeviceToken` every time you initialise the SDK. Without it,
+initialisation returns `5006` (Device is not set up). Save it securely after registration, and
+refresh it when the SDK returns `6001`.
 
 **Required from 1.0.3:** without `file_token` the SDK cannot save or open the SDK files and returns
 `5012`. When you update an app, any phone that was registered without `file_token` must register
@@ -242,7 +249,7 @@ The sample does this in `lib/main.dart` and two new channel methods, `getDeviceP
 `saveDataToken`; `saveModelFiles` also takes `fileToken`. See both channel handlers and
 `ios/FaceTagrSDKWrapper`.
 
-### Return codes and messages (SDK 1.0.3)
+### Return codes and messages (SDK 1.0.4)
 
 Each result has a code and a message, the same on Android and iOS.
 
@@ -269,6 +276,7 @@ Each result has a code and a message, the same on Android and iOS.
 | `5001` | SDK not initialized / SDK files folder not found / No valid SDK files found / Unable to save SDK files / Unable to open secure storage / Oops something went wrong |
 | `5006` | Device is not set up. Register the device and initialize the SDK |
 | `5011` | License verification failed |
+| `5006` | Device is not set up. Register the device and initialize the SDK |
 | `6001` | Refresh token is expired |
 
 Face analysis returns numbers only: liveness `1000` waiting for more frames, `1001` passed, `1002`
