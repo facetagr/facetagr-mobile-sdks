@@ -42,7 +42,7 @@ npm run android            # or: cd ios && pod install, then open the .xcworkspa
 ## Requirements
 
 - React Native 0.76.x (bare workflow), Node 18+
-- Android: minSdk 29, JDK 17
+- Android: minSdk 24, JDK 17
 - iOS: 15.0+, Xcode 15+, CocoaPods
 
 ## Support
