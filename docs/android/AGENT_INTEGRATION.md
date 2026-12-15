@@ -17,7 +17,7 @@ Background: [`INTEGRATION.md`](INTEGRATION.md). Reference: `samples/android_java
 
 ## 2. Inspect the app
 
-Language (Java/Kotlin), Gradle DSL, `minSdk` (must be ≥ 24), where the launcher activity is, existing CameraX usage.
+Language (Java/Kotlin), Gradle DSL, `minSdk` (must be ≥ 29), where the launcher activity is, existing CameraX usage.
 
 ## 3. Gradle
 

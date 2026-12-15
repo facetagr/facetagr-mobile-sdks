@@ -57,7 +57,7 @@ flowchart TD
 | | Minimum |
 |---|---|
 | Flutter | 3.35+ / Dart 3.9 (sample resolved with the stable channel) |
-| Android | `minSdk 24`, JDK 17, Kotlin 1.9+ |
+| Android | `minSdk 29`, JDK 17, Kotlin 1.9+ |
 | iOS | Deployment target 15.0+, Xcode 15+, CocoaPods, Swift 5 |
 | Devices | Test on physical devices; the camera features need real hardware |
 

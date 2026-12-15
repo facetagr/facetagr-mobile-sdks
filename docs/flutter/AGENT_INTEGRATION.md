@@ -23,7 +23,7 @@ Reference implementation: `samples/flutter_facetagr_app`.
 
 - Confirm `pubspec.yaml`, `android/app/build.gradle(.kts)`, `ios/Podfile` exist.
 - Note the Android package and Kotlin vs Groovy gradle; note the iOS Runner target name.
-- Check `minSdk >= 24` and iOS deployment target `>= 15.0`; raise them if lower and tell the user.
+- Check `minSdk >= 29` and iOS deployment target `>= 15.0`; raise them if lower and tell the user.
 
 ## 3. Dart dependencies and files
 

@@ -36,7 +36,7 @@ Record these facts before editing:
 
 - React Native version in `package.json` (supported: 0.76.x; if different, warn the user and continue only if they agree).
 - Bare workflow with `android/` and `ios/` folders present. If the app is Expo managed without those folders, STOP: it needs a development build or prebuild first.
-- Android: `minSdk` (needs 24 or higher), `compileSdk`, language of `MainApplication` (Kotlin or Java), Kotlin plugin present.
+- Android: `minSdk` (needs 29 or higher), `compileSdk`, language of `MainApplication` (Kotlin or Java), Kotlin plugin present.
 - iOS: deployment target (needs 15.0 or higher), Swift in the app target already or not, Podfile uses `use_frameworks!` or not, existing bridging header.
 - Package manager (npm, yarn, pnpm) and existing `react-native-vision-camera` / `react-native-image-picker` versions.
 

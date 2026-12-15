@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         applicationId = "com.facetagr.samplejava"
-        minSdk = 24
+        minSdk = 29
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

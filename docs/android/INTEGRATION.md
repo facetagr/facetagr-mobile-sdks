@@ -46,7 +46,7 @@ flowchart TD
 
 | | Minimum |
 |---|---|
-| Android | `minSdk 24`, `compileSdk/targetSdk 34`, JDK 17, Android Gradle Plugin 8.x |
+| Android | `minSdk 29`, `compileSdk/targetSdk 34`, JDK 17, Android Gradle Plugin 8.x |
 | Kotlin runtime | `org.jetbrains.kotlin:kotlin-stdlib:1.9.24` (the AAR is written in Kotlin; Java apps must add it) |
 | Libraries | AndroidX camera 1.4.1 (`camera-camera2`, `-core`, `-lifecycle`, `-view`), `exifinterface`, `appcompat` |
 | Devices | Physical devices recommended; camera features need real hardware |

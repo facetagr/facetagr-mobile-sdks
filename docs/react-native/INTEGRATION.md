@@ -73,7 +73,7 @@ flowchart TD
 |---|---|
 | React Native | 0.76.x (sample uses 0.76.1, bare workflow, not Expo Go) |
 | Node | 18+ |
-| Android | `minSdk 24`, `compileSdk/targetSdk 35`, JDK 17, Android Gradle Plugin 8.6, Kotlin 2.0 |
+| Android | `minSdk 29`, `compileSdk/targetSdk 35`, JDK 17, Android Gradle Plugin 8.6, Kotlin 2.0 |
 | iOS | Deployment target 15.0+, Xcode 15+, CocoaPods, Swift 5 |
 | Devices | Test on physical devices; the camera features need real hardware |
 

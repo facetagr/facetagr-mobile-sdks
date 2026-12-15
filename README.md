@@ -17,12 +17,12 @@ SDK binaries (not stored in Git; see the next section): `distribution/android/aa
 
 ## Download the SDK binaries
 
-`distribution/` is not stored in Git history. Download `facetagr-sdk-distribution-1.0.4.zip` from this repository's **Releases** page (right-hand sidebar on GitHub, or `https://github.com/facetagr/facetagr-mobile-sdks/releases/tag/v1.0.4`) and unzip it at the repository root, next to `samples/`:
+`distribution/` is not stored in Git history. Download `facetagr-sdk-distribution-1.0.5.zip` from this repository's **Releases** page (right-hand sidebar on GitHub, or `https://github.com/facetagr/facetagr-mobile-sdks/releases/tag/v1.0.5`) and unzip it at the repository root, next to `samples/`:
 
 ```bash
-unzip facetagr-sdk-distribution-1.0.4.zip     # creates distribution/android and distribution/ios
-shasum -a 256 facetagr-sdk-distribution-1.0.4.zip
-# expected: 70775d962c078d71ad5cf2e59e2dafc837377ec150fbdaf9be89f601861f19c0
+unzip facetagr-sdk-distribution-1.0.5.zip     # creates distribution/android and distribution/ios
+shasum -a 256 facetagr-sdk-distribution-1.0.5.zip
+# expected: 642fbed464dd0f7fe37ab504ecb5df3dfbce7c8eb56b96034683bc7a7209608b
 ```
 
 ## Getting started
@@ -42,7 +42,7 @@ npm run android            # or: cd ios && pod install, then open the .xcworkspa
 ## Requirements
 
 - React Native 0.76.x (bare workflow), Node 18+
-- Android: minSdk 24, JDK 17
+- Android: minSdk 29, JDK 17
 - iOS: 15.0+, Xcode 15+, CocoaPods
 
 ## Support
