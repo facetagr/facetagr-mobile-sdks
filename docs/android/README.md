@@ -9,6 +9,6 @@ The AAR used directly from a native Android app (the sample is Java; Kotlin uses
 | Working sample app | [`../../samples/android_java_aar_app`](../../samples/android_java_aar_app) |
 | SDK binaries needed | `distribution/android/aar/facetagr-sdk-release.aar`, from the release zip (see the [main README](../../README.md#download-the-sdk-binaries)) |
 
-Requirements: JDK 17, `minSdk 24`.
+Requirements: JDK 17, `minSdk 29`.
 
 Start with the sample to see the whole flow working, then follow the guide for your own app. You will need your own license token and API credentials from FaceTagr.
