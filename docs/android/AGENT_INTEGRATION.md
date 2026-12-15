@@ -46,6 +46,8 @@ Copy the AAR to `app/libs/`; add the dependencies listed in `INTEGRATION.md` sec
 | Error | Fix |
 |---|---|
 | `NoClassDefFoundError` Kotlin | Add `kotlin-stdlib:1.9.24` |
+| `5006` | No `DeviceToken` was passed: register the device, then start with the returned token |
+| `5011` | License rejected: 1.0.4 needs a new license token. Ask the user for one |
 | `4003` | `applicationId` / license mismatch |
 | `5001` | Run Register Device to provision models |
 | Build fails on new JDK | Use JDK 17 |

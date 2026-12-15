@@ -46,6 +46,8 @@ Swift vs Objective-C, existing bridging header, deployment target (must be ≥ 1
 |---|---|
 | `Cannot find 'FaceTagrEngineBridge'` | Bridging header not configured |
 | Missing framework at runtime | Set XCFramework to Embed & Sign |
+| `5006` | No `DeviceToken` was passed: register the device, then start with the returned token |
+| `5011` | License rejected: 1.0.4 needs a new license token. Ask the user for one |
 | `4003` | Bundle ID / license mismatch |
 | `5001` | Run Register Device to provision models |
 

@@ -310,7 +310,7 @@ signed updates are issued for your account and when to apply them.
 ### 6.3 Status codes
 
 Common results: `1001` ready/valid, `4003` application ID mismatch, `4004` license
-expired, `4006` platform mismatch, `6001` refresh token expired, `2001` matched, `2002`
+expired, `4006` platform mismatch, `5006` no `DeviceToken` passed, `6001` refresh token expired, `2001` matched, `2002`
 not matched, `1101` face saved, `1102` face already registered. `5001` is a normalized
 generic failure ("Oops something went wrong"); on first launch it usually means models
 have not been provisioned yet (run **Register Device**).
@@ -368,7 +368,6 @@ Each result has a code and a message, the same on Android and iOS.
 | `5001` | SDK not initialized / SDK files folder not found / No valid SDK files found / Unable to save SDK files / Unable to open secure storage / Oops something went wrong |
 | `5006` | Device is not set up. Register the device and initialize the SDK |
 | `5011` | License verification failed |
-| `5006` | Device is not set up. Register the device and initialize the SDK |
 | `6001` | Refresh token is expired |
 
 Face analysis returns numbers only: liveness `1000` waiting for more frames, `1001` passed, `1002`

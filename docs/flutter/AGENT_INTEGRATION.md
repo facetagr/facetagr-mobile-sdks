@@ -69,6 +69,8 @@ Implement the startup sequence from `INTEGRATION.md` section 6.1: stored token â
 | `MissingPluginException` | Handler not registered or channel name mismatch |
 | `Unable to find module dependency: 'FaceTagrSDKBridge'` | Add `use_frameworks!` and the pod line; `pod install` |
 | `Daemon compilation failed` (Kotlin) | Use `-Pkotlin.compiler.execution.strategy=in-process` and JDK 17 |
+| `5006` | No `DeviceToken` was passed: register the device, then start with the returned token |
+| `5011` | License rejected: 1.0.4 needs a new license token. Ask the user for one |
 | `4003` | Application ID / bundle ID does not match the license |
 | `5001` after install | Run Register Device to provision models |
 

@@ -88,7 +88,7 @@ flowchart TD
    `deleteRegisteredFace:`. Call `shutdownEngine` when done.
 
 Status codes: `1001` ready/valid, `4002` device token invalid (register the device again), `4003` application ID
-mismatch, `4004` license expired, `4006` platform mismatch, `6001` refresh token expired,
+mismatch, `4004` license expired, `4006` platform mismatch, `5006` no `DeviceToken` passed, `6001` refresh token expired,
 `2001` matched, `2002` not matched, `1101` face saved, `1102` face already registered,
 `5001` generic failure (usually models not provisioned yet).
 
@@ -185,7 +185,6 @@ Each result has a code and a message, the same on Android and iOS.
 | `5001` | SDK not initialized / SDK files folder not found / No valid SDK files found / Unable to save SDK files / Unable to open secure storage / Oops something went wrong |
 | `5006` | Device is not set up. Register the device and initialize the SDK |
 | `5011` | License verification failed |
-| `5006` | Device is not set up. Register the device and initialize the SDK |
 | `6001` | Refresh token is expired |
 
 Face analysis returns numbers only: liveness `1000` waiting for more frames, `1001` passed, `1002`

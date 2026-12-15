@@ -145,6 +145,8 @@ You cannot run the license-dependent steps without valid tokens and API credenti
 | Symptom | Cause and fix |
 |---|---|
 | `FaceTagrSdkModule is not linked` | Android: package not added in `MainApplication`. iOS: bridge files not in the app target, or `@objc(FaceTagrSdkModule)` renamed |
+| `5006` | No `DeviceToken` was passed: register the device, then start with the returned token |
+| `5011` | License rejected: 1.0.4 needs a new license token. Ask the user for one |
 | `4003` application ID mismatch | `applicationId` or bundle ID differs from the license. Ask the user; do not change IDs silently |
 | `4004` license expired, `4006` platform mismatch | Wrong or expired token, or Android token used on iOS |
 | `5001` on first launch | Models not provisioned. Run the device registration step |
