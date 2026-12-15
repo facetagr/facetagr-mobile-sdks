@@ -17,12 +17,12 @@ SDK binaries (not stored in Git; see the next section): `distribution/android/aa
 
 ## Download the SDK binaries
 
-`distribution/` is not stored in Git history. Download `facetagr-sdk-distribution-1.0.5.zip` from this repository's **Releases** page (right-hand sidebar on GitHub, or `https://github.com/facetagr/facetagr-mobile-sdks/releases/tag/v1.0.5`) and unzip it at the repository root, next to `samples/`:
+`distribution/` is not stored in Git history. Download `facetagr-sdk-distribution-1.0.6.zip` from this repository's **Releases** page (right-hand sidebar on GitHub, or `https://github.com/facetagr/facetagr-mobile-sdks/releases/tag/v1.0.6`) and unzip it at the repository root, next to `samples/`:
 
 ```bash
-unzip facetagr-sdk-distribution-1.0.5.zip     # creates distribution/android and distribution/ios
-shasum -a 256 facetagr-sdk-distribution-1.0.5.zip
-# expected: 642fbed464dd0f7fe37ab504ecb5df3dfbce7c8eb56b96034683bc7a7209608b
+unzip facetagr-sdk-distribution-1.0.6.zip     # creates distribution/android and distribution/ios
+shasum -a 256 facetagr-sdk-distribution-1.0.6.zip
+# expected: aa88c079ff47f142d157b024ca144e30ab6b43acb14012aef8844e1d9b00458b
 ```
 
 ## Getting started
