@@ -1,6 +1,6 @@
 FaceTagr Mobile SDKs - Proprietary License
 
-Copyright (c) 2026 [COMPANY LEGAL NAME]. All rights reserved.
+Copyright (c) 2026 Notiontag Technologies Private Limited. All rights reserved.
 
 This repository, the SDK binaries published in its Releases, the sample code and the
 documentation (together, the "SDK") are proprietary. They are NOT open source.
@@ -8,7 +8,7 @@ Making them publicly visible does not give anyone a right to use them.
 
 1. Who may use the SDK
    Only a person or organisation that holds a valid license token or a written agreement
-   issued by [COMPANY LEGAL NAME] (a "Licensed Client") may use the SDK. Use is limited to
+   issued by Notiontag Technologies Private Limited (a "Licensed Client") may use the SDK. Use is limited to
    the application IDs / bundle IDs, platforms, user limits and validity period of that
    license or agreement.
 
@@ -30,7 +30,7 @@ Making them publicly visible does not give anyone a right to use them.
    f. Remove copyright or license notices.
 
 4. Ownership
-   [COMPANY LEGAL NAME] keeps all rights, title and interest in the SDK, including the
+   Notiontag Technologies Private Limited keeps all rights, title and interest in the SDK, including the
    models. No rights are granted except those written above.
 
 5. Privacy and legal use
@@ -51,12 +51,12 @@ Making them publicly visible does not give anyone a right to use them.
    PERMITTED BY LAW. FACE RECOGNITION RESULTS CAN BE WRONG.
 
 9. Limit of liability
-   To the maximum extent permitted by law, [COMPANY LEGAL NAME] is not liable for any
+   To the maximum extent permitted by law, Notiontag Technologies Private Limited is not liable for any
    indirect or consequential loss arising from the SDK. A signed agreement with a Licensed
    Client takes priority over this file.
 
 10. Law
-    These terms are governed by the laws of [COUNTRY / STATE]. Courts in [CITY] have
+    These terms are governed by the laws of INDIA / Tamil Nadu. Courts in Chennai have
     jurisdiction.
 
 Contact for licensing: support@facetagr.com
